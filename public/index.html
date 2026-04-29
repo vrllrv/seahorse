@@ -1,0 +1,2685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Seahorse ROV — MVP 1 System Design</title>
+<link href="https://fonts.googleapis.com/css2?family=Hubot+Sans:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* 150% zoom for 4K desktops — remove if not needed */
+  @media (min-width: 1800px) { html { zoom: 1.5; } }
+
+  :root {
+    --bg: #06090f;
+    --surface: #0a0f1a;
+    --surface2: #0e1422;
+    --surface3: #141a2c;
+    --border: #1a2236;
+    --border-light: #243048;
+    --accent: #3b82f6;
+    --accent2: #2563eb;
+    --accent-dim: rgba(59, 130, 246, 0.10);
+    --accent-bright: #60a5fa;
+    --green: #38bdf8;
+    --green-dim: rgba(56, 189, 248, 0.08);
+    --amber: #93c5fd;
+    --amber-dim: rgba(147, 197, 253, 0.08);
+    --pink: #60a5fa;
+    --pink-dim: rgba(96, 165, 250, 0.08);
+    --purple: #818cf8;
+    --purple-dim: rgba(129, 140, 248, 0.08);
+    --blue: #60a5fa;
+    --blue-dim: rgba(96, 165, 250, 0.08);
+    --text: #e8eaf0;
+    --text-dim: #7a8194;
+    --text-muted: #3f3f46;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Hubot Sans', 'IBM Plex Sans', sans-serif;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  .container {
+    max-width: 1140px;
+    margin: 0 auto;
+    padding: 40px 24px;
+  }
+
+  /* Header */
+  .header { margin-bottom: 40px; }
+
+  .tag-row { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+
+  .tag {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 5px 12px;
+    border-radius: 0;
+  }
+  .tag.cyan { color: var(--accent); background: var(--accent-dim); }
+  .tag.green { color: var(--green); background: var(--green-dim); }
+  .tag.amber { color: var(--amber); background: var(--amber-dim); }
+
+  .header h1 {
+    font-family: 'IBM Plex Sans Condensed', 'IBM Plex Sans', sans-serif;
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+  }
+
+  .header p {
+    color: var(--text-dim);
+    font-size: 14px;
+    max-width: 720px;
+    line-height: 1.7;
+  }
+
+  /* Use Case Banner */
+  .use-case {
+    background: linear-gradient(135deg, rgba(59,130,246,0.04), rgba(56,189,248,0.03));
+    border: 1px solid var(--border);
+    border-radius: 0;
+    padding: 24px 28px;
+    margin-bottom: 32px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 20px;
+    align-items: center;
+  }
+
+  .use-case .uc-icon { font-size: 40px; }
+
+  .use-case h3 {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  .use-case p {
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.7;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: none;
+    padding: 0;
+    border-radius: 0;
+    margin-bottom: 28px;
+    width: 100%;
+    flex-wrap: wrap;
+    border: none;
+  }
+
+  .tab {
+    padding: 8px 16px;
+    font-family: 'IBM Plex Sans Condensed', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border: none;
+    background: none;
+    color: var(--text-dim);
+    cursor: pointer;
+    border-radius: 0;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .tab:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+  .tab.active { color: var(--accent); background: var(--accent-dim); }
+
+  .panel { display: none; opacity: 0; transition: opacity 0.25s ease; }
+  .panel.active { display: block; opacity: 1; }
+
+  /* Block Diagram */
+  .diagram {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 0;
+    padding: 36px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .diagram::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0.3;
+  }
+
+  .diagram-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 20px;
+    align-items: center;
+  }
+
+  .block {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 0;
+    padding: 16px 20px;
+    text-align: center;
+    transition: all 0.3s;
+  }
+
+  .block:hover {
+    border-color: var(--border-light);
+    box-shadow: 0 0 20px rgba(34, 211, 238, 0.05);
+  }
+
+  .block .icon { font-size: 22px; margin-bottom: 6px; }
+
+  .block .label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 3px;
+  }
+
+  .block .detail {
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  .block.camera .label { color: var(--accent); }
+  .block.processor .label { color: var(--green); }
+  .block.output .label { color: var(--amber); }
+  .block.power .label { color: var(--pink); }
+  .block.nav .label { color: var(--purple); }
+  .block.prop .label { color: var(--blue); }
+
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .row-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    text-align: center;
+    padding: 4px 0;
+  }
+
+  .connector-down {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 14px;
+    padding: 2px 0;
+  }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    gap: 20px;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 0;
+    border: 2px solid;
+  }
+
+  /* BOM Table */
+  .bom-section { margin-bottom: 28px; }
+
+  .bom-section h3 {
+    font-family: 'IBM Plex Sans Condensed', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--accent);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .bom-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--surface);
+    border-radius: 0;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  .bom-table th {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+    text-align: left;
+    padding: 12px 14px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .bom-table td {
+    padding: 12px 14px;
+    font-size: 13px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .bom-table tr:last-child td { border-bottom: none; }
+  .bom-table tr:hover td { background: rgba(34, 211, 238, 0.02); }
+
+  .part-name { font-weight: 600; color: var(--text); }
+  .part-desc { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+  .qty { font-family: 'JetBrains Mono', monospace; font-weight: 600; color: var(--accent); }
+  .price { font-family: 'JetBrains Mono', monospace; color: var(--green); display: none; /* DISABLED — re-enable by removing display:none */ }
+  .bom-table thead th:last-child { display: none; /* DISABLED — hide Est. header */ }
+
+  .total-row { background: var(--surface2) !important; font-weight: 700; display: none; /* DISABLED — hide total rows */ }
+  .total-row td { border-bottom: none !important; }
+
+  /* Cards */
+  .info-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 0;
+    padding: 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.3);
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .info-card:hover {
+    border-color: var(--border-light);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  }
+
+  .info-card h3 {
+    font-family: 'IBM Plex Sans Condensed', 'IBM Plex Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+
+  .info-card p {
+    color: var(--text-dim);
+    font-size: 13px;
+    margin-bottom: 10px;
+    line-height: 1.7;
+  }
+
+  .info-card p:last-child { margin-bottom: 0; }
+
+  .highlight { color: var(--accent); font-weight: 600; }
+  .highlight-green { color: var(--green); font-weight: 600; }
+  .highlight-amber { color: var(--amber); font-weight: 600; }
+  .highlight-pink { color: var(--pink); font-weight: 600; }
+
+  /* Steps */
+  .step-list { margin-top: 8px; }
+
+  .step {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 14px;
+    align-items: flex-start;
+  }
+
+  .step:last-child { margin-bottom: 0; }
+
+  .step-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    color: var(--accent);
+    background: var(--accent-dim);
+    min-width: 28px;
+    height: 28px;
+    padding: 0 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  .step-text {
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.6;
+  }
+
+  /* Grid layouts */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .grid-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+  }
+
+  .sw-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 0;
+    padding: 16px;
+  }
+
+  .sw-item .sw-label {
+    font-family: 'IBM Plex Sans Condensed', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    margin-bottom: 4px;
+  }
+
+  .sw-item .sw-desc {
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  /* Environment badges */
+  .env-badges {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+
+  .env-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 0;
+    border: 1px solid;
+  }
+
+  .scout-hero {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+  .scout-hero-left { min-width: 0; }
+  .scout-hero-right { min-width: 0; }
+
+  @media (max-width: 700px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .scout-hero { grid-template-columns: 1fr; }
+    .row { flex-direction: column; }
+    .diagram { padding: 20px 16px; }
+    .use-case { grid-template-columns: 1fr; text-align: center; }
+  }
+
+  /* =============================================
+     DESIGN ENHANCEMENTS (frontend-slides inspired)
+     Neon Cyber theme polish
+     ============================================= */
+
+  /* Responsive typography */
+  .header h1 {
+    font-size: clamp(1.4rem, 3.5vw, 1.875rem);
+  }
+
+  .use-case h3 {
+    font-size: clamp(0.9rem, 2vw, 1rem);
+  }
+
+  /* Animated gradient mesh background */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background:
+      radial-gradient(ellipse 600px 400px at 15% 20%, rgba(59, 130, 246, 0.03), transparent),
+      radial-gradient(ellipse 500px 500px at 85% 70%, rgba(37, 99, 235, 0.02), transparent),
+      radial-gradient(ellipse 400px 300px at 50% 90%, rgba(96, 165, 250, 0.015), transparent);
+    z-index: -2;
+    pointer-events: none;
+    animation: meshDrift 25s ease-in-out infinite alternate;
+  }
+
+  @keyframes meshDrift {
+    0% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.7; transform: scale(1.05); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+
+  /* Subtle grid overlay */
+  body::after {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-image:
+      linear-gradient(rgba(59, 130, 246, 0.012) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(59, 130, 246, 0.012) 1px, transparent 1px);
+    background-size: 60px 60px;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  /* Tab active glow */
+  .tab.active {
+    box-shadow: none;
+    border-bottom: 2px solid var(--accent);
+  }
+
+  /* Block hover glow */
+  .block:hover {
+    box-shadow: 0 0 20px rgba(59, 130, 246, 0.06);
+  }
+
+  /* Use-case banner border glow */
+  .use-case {
+    box-shadow: none;
+  }
+
+  /* Scroll reveal */
+  .reveal {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 0.5s ease, transform 0.5s ease;
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Staggered reveal for grid children */
+  .reveal.visible .block,
+  .reveal.visible .info-card,
+  .reveal.visible .sw-item {
+    animation: fadeInUp 0.4s ease both;
+  }
+  .reveal.visible .block:nth-child(1), .reveal.visible .info-card:nth-child(1), .reveal.visible .sw-item:nth-child(1) { animation-delay: 0s; }
+  .reveal.visible .block:nth-child(2), .reveal.visible .info-card:nth-child(2), .reveal.visible .sw-item:nth-child(2) { animation-delay: 0.06s; }
+  .reveal.visible .block:nth-child(3), .reveal.visible .info-card:nth-child(3), .reveal.visible .sw-item:nth-child(3) { animation-delay: 0.12s; }
+  .reveal.visible .block:nth-child(4), .reveal.visible .info-card:nth-child(4), .reveal.visible .sw-item:nth-child(4) { animation-delay: 0.18s; }
+
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Accent line on header */
+  .header::after {
+    content: '';
+    display: block;
+    width: 60px;
+    height: 2px;
+    background: var(--accent);
+    margin-top: 16px;
+    border-radius: 0;
+  }
+
+
+  /* Expandable details */
+  details summary { cursor: pointer; user-select: none; }
+  details summary::-webkit-details-marker { display: none; }
+  details[open] summary { margin-bottom: 4px; }
+
+  /* Reduced motion */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.15s !important;
+    }
+    .reveal { opacity: 1; transform: none; }
+    body::before { animation: none; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- HEADER -->
+  <div class="header">
+    <h1>Seahorse Underwater ROV</h1>
+    <p style="font-size: 16px; color: var(--text); line-height: 1.7; max-width: 640px;">Stealth vision that sees fish without spooking them. A biomimetic underwater scout streaming live VR180 stereo to your headset or phone — maps structure, marks GPS waypoints, all invisible. Drop it in. You're underwater.</p>
+    <div class="env-badges" style="margin-top: 16px;">
+      <span class="env-badge" style="color: var(--accent); border-color: var(--accent);">SALTWATER</span>
+      <span class="env-badge" style="color: var(--green); border-color: var(--green);">FRESHWATER</span>
+      <span class="env-badge" style="color: var(--amber); border-color: var(--amber);">BOAT DEPLOY</span>
+      <span class="env-badge" style="color: var(--pink); border-color: var(--pink);">SHORE DEPLOY</span>
+      <span class="env-badge" style="color: var(--purple); border-color: var(--purple);">1–10M DEPTH</span>
+      <span class="env-badge" style="color: var(--blue); border-color: var(--blue);">VR180 IMMERSIVE</span>
+    </div>
+  </div>
+
+  <!-- 3D MODEL — hero position, above the fold -->
+  <div class="info-card" id="stl-viewer-card" style="margin-bottom: 0;">
+    <!-- Assembly buttons row -->
+    <div style="display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap;">
+      <button class="stl-btn stl-btn-active" onclick="loadSTL('./stl/seahorse_scout_full.stl',this)" style="background: rgba(200,200,210,0.06); color: #b0b4c0; border: 1px solid rgba(200,200,210,0.2); padding: 5px 12px; border-radius: 0; font-family: 'JetBrains Mono', monospace; font-size: 10px; cursor: pointer; transition: all 0.2s;">FULL ASSEMBLY</button>
+      <button class="stl-btn" onclick="loadSTL('./stl/head/head_assembly.stl',this)" style="background: rgba(200,200,210,0.06); color: #9a9eaa; border: 1px solid rgba(200,200,210,0.2); padding: 5px 12px; border-radius: 0; font-family: 'JetBrains Mono', monospace; font-size: 10px; cursor: pointer; transition: all 0.2s;">HEAD MODULE</button>
+      <button class="stl-btn" onclick="loadSTL('./stl/tail/tail_assembly.stl',this)" style="background: rgba(200,200,210,0.06); color: #9a9eaa; border: 1px solid rgba(200,200,210,0.2); padding: 5px 12px; border-radius: 0; font-family: 'JetBrains Mono', monospace; font-size: 10px; cursor: pointer; transition: all 0.2s;">TAIL MODULE</button>
+      <button class="stl-btn" onclick="loadSTL('./stl/body/dorsal_fin_assembly.stl',this)" style="background: rgba(200,200,210,0.06); color: #9a9eaa; border: 1px solid rgba(200,200,210,0.2); padding: 5px 12px; border-radius: 0; font-family: 'JetBrains Mono', monospace; font-size: 10px; cursor: pointer; transition: all 0.2s;">DORSAL FIN</button>
+    </div>
+    <!-- Part picker row -->
+    <div style="display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; align-items: center;">
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">PRINT PARTS:</span>
+      <select id="stl-part-picker" onchange="if(this.value) loadSTL(this.value)" style="background: rgba(200,200,210,0.06); color: #9a9eaa; border: 1px solid rgba(200,200,210,0.15); padding: 4px 8px; font-family: 'JetBrains Mono', monospace; font-size: 10px; cursor: pointer; min-width: 180px;">
+        <option value="">— select part —</option>
+        <optgroup label="HEAD (ASA)">
+          <option value="./stl/head/head_seg1.stl">Seg 1 — Snout</option>
+          <option value="./stl/head/head_seg2.stl">Seg 2 — Eye Sockets</option>
+          <option value="./stl/head/head_seg3.stl">Seg 3 — Transition</option>
+          <option value="./stl/head/viewport_dome.stl">Viewport Dome (acrylic ref)</option>
+          <option value="./stl/head/pectoral_fin.stl">Pectoral Fin</option>
+        </optgroup>
+        <optgroup label="BODY L-PLATES (ASA) — Seg 4-10">
+          <option value="./stl/body/seg4_plate_DR.stl">Seg 4 — Dorsal Right</option>
+          <option value="./stl/body/seg4_plate_DL.stl">Seg 4 — Dorsal Left</option>
+          <option value="./stl/body/seg4_plate_VR.stl">Seg 4 — Ventral Right</option>
+          <option value="./stl/body/seg4_plate_VL.stl">Seg 4 — Ventral Left</option>
+          <option value="./stl/body/seg5_plate_DR.stl">Seg 5 — Dorsal Right</option>
+          <option value="./stl/body/seg5_plate_DL.stl">Seg 5 — Dorsal Left</option>
+          <option value="./stl/body/seg5_plate_VR.stl">Seg 5 — Ventral Right</option>
+          <option value="./stl/body/seg5_plate_VL.stl">Seg 5 — Ventral Left</option>
+          <option value="./stl/body/seg6_plate_DR.stl">Seg 6 — Dorsal Right</option>
+          <option value="./stl/body/seg6_plate_DL.stl">Seg 6 — Dorsal Left</option>
+          <option value="./stl/body/seg6_plate_VR.stl">Seg 6 — Ventral Right</option>
+          <option value="./stl/body/seg6_plate_VL.stl">Seg 6 — Ventral Left</option>
+          <option value="./stl/body/seg7_plate_DR.stl">Seg 7 — Dorsal Right</option>
+          <option value="./stl/body/seg7_plate_DL.stl">Seg 7 — Dorsal Left</option>
+          <option value="./stl/body/seg7_plate_VR.stl">Seg 7 — Ventral Right</option>
+          <option value="./stl/body/seg7_plate_VL.stl">Seg 7 — Ventral Left</option>
+          <option value="./stl/body/seg8_plate_DR.stl">Seg 8 — Dorsal Right</option>
+          <option value="./stl/body/seg8_plate_DL.stl">Seg 8 — Dorsal Left</option>
+          <option value="./stl/body/seg8_plate_VR.stl">Seg 8 — Ventral Right</option>
+          <option value="./stl/body/seg8_plate_VL.stl">Seg 8 — Ventral Left</option>
+          <option value="./stl/body/seg9_plate_DR.stl">Seg 9 — Dorsal Right</option>
+          <option value="./stl/body/seg9_plate_DL.stl">Seg 9 — Dorsal Left</option>
+          <option value="./stl/body/seg9_plate_VR.stl">Seg 9 — Ventral Right</option>
+          <option value="./stl/body/seg9_plate_VL.stl">Seg 9 — Ventral Left</option>
+          <option value="./stl/body/seg10_plate_DR.stl">Seg 10 — Dorsal Right</option>
+          <option value="./stl/body/seg10_plate_DL.stl">Seg 10 — Dorsal Left</option>
+          <option value="./stl/body/seg10_plate_VR.stl">Seg 10 — Ventral Right</option>
+          <option value="./stl/body/seg10_plate_VL.stl">Seg 10 — Ventral Left</option>
+        </optgroup>
+        <optgroup label="MID L-PLATES (ASA) — Seg 11-20">
+          <option value="./stl/body/seg11_plate_DR.stl">Seg 11 — Dorsal Right</option>
+          <option value="./stl/body/seg11_plate_DL.stl">Seg 11 — Dorsal Left</option>
+          <option value="./stl/body/seg11_plate_VR.stl">Seg 11 — Ventral Right</option>
+          <option value="./stl/body/seg11_plate_VL.stl">Seg 11 — Ventral Left</option>
+          <option value="./stl/body/seg12_plate_DR.stl">Seg 12 — Dorsal Right</option>
+          <option value="./stl/body/seg12_plate_DL.stl">Seg 12 — Dorsal Left</option>
+          <option value="./stl/body/seg12_plate_VR.stl">Seg 12 — Ventral Right</option>
+          <option value="./stl/body/seg12_plate_VL.stl">Seg 12 — Ventral Left</option>
+          <option value="./stl/body/seg13_plate_DR.stl">Seg 13 — Dorsal Right</option>
+          <option value="./stl/body/seg13_plate_DL.stl">Seg 13 — Dorsal Left</option>
+          <option value="./stl/body/seg13_plate_VR.stl">Seg 13 — Ventral Right</option>
+          <option value="./stl/body/seg13_plate_VL.stl">Seg 13 — Ventral Left</option>
+          <option value="./stl/body/seg14_plate_DR.stl">Seg 14 — Dorsal Right</option>
+          <option value="./stl/body/seg14_plate_DL.stl">Seg 14 — Dorsal Left</option>
+          <option value="./stl/body/seg14_plate_VR.stl">Seg 14 — Ventral Right</option>
+          <option value="./stl/body/seg14_plate_VL.stl">Seg 14 — Ventral Left</option>
+          <option value="./stl/body/seg15_plate_DR.stl">Seg 15 — Dorsal Right</option>
+          <option value="./stl/body/seg15_plate_DL.stl">Seg 15 — Dorsal Left</option>
+          <option value="./stl/body/seg15_plate_VR.stl">Seg 15 — Ventral Right</option>
+          <option value="./stl/body/seg15_plate_VL.stl">Seg 15 — Ventral Left</option>
+          <option value="./stl/body/seg16_plate_DR.stl">Seg 16 — Dorsal Right</option>
+          <option value="./stl/body/seg16_plate_DL.stl">Seg 16 — Dorsal Left</option>
+          <option value="./stl/body/seg16_plate_VR.stl">Seg 16 — Ventral Right</option>
+          <option value="./stl/body/seg16_plate_VL.stl">Seg 16 — Ventral Left</option>
+          <option value="./stl/body/seg17_plate_DR.stl">Seg 17 — Dorsal Right</option>
+          <option value="./stl/body/seg17_plate_DL.stl">Seg 17 — Dorsal Left</option>
+          <option value="./stl/body/seg17_plate_VR.stl">Seg 17 — Ventral Right</option>
+          <option value="./stl/body/seg17_plate_VL.stl">Seg 17 — Ventral Left</option>
+          <option value="./stl/body/seg18_plate_DR.stl">Seg 18 — Dorsal Right</option>
+          <option value="./stl/body/seg18_plate_DL.stl">Seg 18 — Dorsal Left</option>
+          <option value="./stl/body/seg18_plate_VR.stl">Seg 18 — Ventral Right</option>
+          <option value="./stl/body/seg18_plate_VL.stl">Seg 18 — Ventral Left</option>
+          <option value="./stl/body/seg19_plate_DR.stl">Seg 19 — Dorsal Right</option>
+          <option value="./stl/body/seg19_plate_DL.stl">Seg 19 — Dorsal Left</option>
+          <option value="./stl/body/seg19_plate_VR.stl">Seg 19 — Ventral Right</option>
+          <option value="./stl/body/seg19_plate_VL.stl">Seg 19 — Ventral Left</option>
+          <option value="./stl/body/seg20_plate_DR.stl">Seg 20 — Dorsal Right</option>
+          <option value="./stl/body/seg20_plate_DL.stl">Seg 20 — Dorsal Left</option>
+          <option value="./stl/body/seg20_plate_VR.stl">Seg 20 — Ventral Right</option>
+          <option value="./stl/body/seg20_plate_VL.stl">Seg 20 — Ventral Left</option>
+        </optgroup>
+        <optgroup label="TAIL SEGMENTS (ASA)">
+          <option value="./stl/tail/tail_seg21.stl">Seg 21 — Curl Servo Mount</option>
+          <option value="./stl/tail/tail_seg22.stl">Seg 22</option>
+          <option value="./stl/tail/tail_seg23.stl">Seg 23 — Turbine Cavity</option>
+          <option value="./stl/tail/tail_seg24.stl">Seg 24</option>
+          <option value="./stl/tail/tail_seg25.stl">Seg 25</option>
+          <option value="./stl/tail/tail_seg26.stl">Seg 26</option>
+          <option value="./stl/tail/tail_seg27.stl">Seg 27</option>
+          <option value="./stl/tail/tail_seg28.stl">Seg 28 — Tail Tip + FSR</option>
+        </optgroup>
+        <optgroup label="DORSAL FIN (carbon fiber + servo)">
+          <option value="./stl/body/dorsal_fin_assembly.stl">Fin Assembly (all 8 rays)</option>
+          <option value="./stl/body/fin_rays/fin_ray_0.stl">Fin Ray 0 (seg 5)</option>
+          <option value="./stl/body/fin_rays/fin_ray_1.stl">Fin Ray 1 (seg 7)</option>
+          <option value="./stl/body/fin_rays/fin_ray_2.stl">Fin Ray 2 (seg 9)</option>
+          <option value="./stl/body/fin_rays/fin_ray_3.stl">Fin Ray 3 (seg 11)</option>
+          <option value="./stl/body/fin_rays/fin_ray_4.stl">Fin Ray 4 (seg 13)</option>
+          <option value="./stl/body/fin_rays/fin_ray_5.stl">Fin Ray 5 (seg 15)</option>
+          <option value="./stl/body/fin_rays/fin_ray_6.stl">Fin Ray 6 (seg 17)</option>
+          <option value="./stl/body/fin_rays/fin_ray_7.stl">Fin Ray 7 (seg 19)</option>
+        </optgroup>
+        <optgroup label="GRIP PADS (TPU 95A)">
+          <option value="./stl/tail/grip_pad_seg23_TPU.stl">Grip Pad — Seg 23</option>
+          <option value="./stl/tail/grip_pad_seg24_TPU.stl">Grip Pad — Seg 24</option>
+          <option value="./stl/tail/grip_pad_seg25_TPU.stl">Grip Pad — Seg 25</option>
+          <option value="./stl/tail/grip_pad_seg26_TPU.stl">Grip Pad — Seg 26</option>
+          <option value="./stl/tail/grip_pad_seg27_TPU.stl">Grip Pad — Seg 27</option>
+          <option value="./stl/tail/grip_pad_seg28_TPU.stl">Grip Pad — Seg 28</option>
+        </optgroup>
+        <optgroup label="FLEX ZONES (TPU 95A)">
+          <option value="./stl/flex/flex_zone_seg1_TPU.stl">Flex Zone — Seg 1-2</option>
+          <option value="./stl/flex/flex_zone_seg2_TPU.stl">Flex Zone — Seg 2-3</option>
+          <option value="./stl/flex/flex_zone_seg3_TPU.stl">Flex Zone — Seg 3-4</option>
+          <option value="./stl/flex/flex_zone_seg5_TPU.stl">Flex Zone — Seg 5-6</option>
+          <option value="./stl/flex/flex_zone_seg10_TPU.stl">Flex Zone — Seg 10-11</option>
+          <option value="./stl/flex/flex_zone_seg15_TPU.stl">Flex Zone — Seg 15-16</option>
+          <option value="./stl/flex/flex_zone_seg20_TPU.stl">Flex Zone — Seg 20-21</option>
+          <option value="./stl/flex/flex_zone_seg25_TPU.stl">Flex Zone — Seg 25-26</option>
+        </optgroup>
+        <optgroup label="SPINE SECTIONS (316SS tube ref)">
+          <option value="./stl/spine/spine_seg1.stl">Spine — Seg 1</option>
+          <option value="./stl/spine/spine_seg5.stl">Spine — Seg 5</option>
+          <option value="./stl/spine/spine_seg10.stl">Spine — Seg 10</option>
+          <option value="./stl/spine/spine_seg15.stl">Spine — Seg 15</option>
+          <option value="./stl/spine/spine_seg20.stl">Spine — Seg 20</option>
+          <option value="./stl/spine/spine_seg25.stl">Spine — Seg 25</option>
+          <option value="./stl/spine/spine_seg28.stl">Spine — Seg 28</option>
+        </optgroup>
+        <optgroup label="ACCESSORIES">
+          <option value="./stl/tail/tendon_spool.stl">Tendon Spool</option>
+        </optgroup>
+      </select>
+      <span id="stl-part-count" style="font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--text-muted);">156 STL files</span>
+    </div>
+    <canvas id="stl-canvas" style="width: 100%; max-width: 100%; height: 420px; border-radius: 0; background: #080e18; display: block; box-sizing: border-box;"></canvas>
+    <p id="stl-status" style="font-size: 11px; color: var(--text-muted); margin-top: 8px; font-family: 'JetBrains Mono', monospace;"></p>
+  </div>
+
+  <!-- WHAT IT DOES — compact hook, expandable detail -->
+  <div class="use-case">
+    <div class="uc-icon"></div>
+    <div>
+      <h3>What It Does</h3>
+      <p style="font-size: 14px; color: var(--text); line-height: 1.8;">Toss it in. You're underwater. Dual fisheye cameras give you immersive VR180 vision through the seahorse's eyes — look around freely on your headset or phone. 940nm infrared means <strong style="color: var(--accent);">fish can't see it watching them</strong>. A depth pipeline maps the bottom in 3D behind the scenes. Mark a spot, recall the seahorse, cast to the exact position.</p>
+      <details style="margin-top: 12px; cursor: pointer;">
+        <summary style="font-family: 'IBM Plex Sans Condensed', sans-serif; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--accent); font-weight: 600; list-style: none;">HOW IT PLAYS OUT ▸</summary>
+        <p style="margin-top: 10px; font-size: 13px; color: var(--text-dim); line-height: 1.8;">Shore — pull it from your pack, power on, drop it in the shallows. It rights itself and starts streaming. Steer it upstream along a cut bank, find the deep pool behind the boulder where fish are holding. Mark the GPS waypoint, recall, start casting.<br><br>Boat — drop it over the side before you anchor. Let it scout the area: weed beds, drop-offs, submerged timber, current seams. You see everything the seahorse sees in real time. Anchor with confidence instead of guessing.<br><br>Night — switch to NIR stealth. 940nm light is invisible to fish. Dawn patrol, murky water, tournament pre-fish at dusk. The seahorse sees what nothing else can.</p>
+      </details>
+      <div style="margin-top: 16px;"><a href="body-reference.html" style="color: var(--accent); font-size: 12px; font-family: 'JetBrains Mono', monospace; text-decoration: none; border: 1px solid rgba(59,130,246,0.3); padding: 5px 12px; transition: all 0.2s;">BODY & PROPULSION REFERENCE →</a></div>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('product')">The Product</button>
+    <button class="tab" onclick="switchTab('howworks')">How It Works</button>
+    <button class="tab" onclick="switchTab('design')">Design</button>
+    <button class="tab" onclick="switchTab('bom')">Parts & Cost</button>
+    <button class="tab" onclick="switchTab('energy')">Energy</button>
+    <button class="tab" onclick="switchTab('arch')">Architecture</button>
+    <button class="tab" onclick="switchTab('roadmap')">Roadmap</button>
+  </div>
+
+  <!-- ============================================ -->
+  <!-- TAB 1: THE PRODUCT -->
+  <!-- ============================================ -->
+  <div class="panel active" id="panel-product">
+
+    <div class="info-card">
+      <h3>One Platform. Three Scales.</h3>
+      <p style="font-size: 14px; color: var(--text); line-height: 1.7;">Same plates. Same spine. Same software. Just snap more segments together to go bigger. <span class="highlight">Every tier sees in stealth</span> — 940nm infrared, invisible to fish.</p>
+      <details style="margin-top: 12px; cursor: pointer;">
+        <summary style="font-family: 'IBM Plex Sans Condensed', sans-serif; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--accent); font-weight: 600; list-style: none;">MODULAR ADVANTAGE ▸</summary>
+        <p style="margin-top: 10px; font-size: 13px; color: var(--text-dim); line-height: 1.8;">The L-shaped plates, spine channel, joint system, and servo fin mount are identical across Mini/Scout/Pro. A Mini buyer who gets hooked can buy more segments, a bigger battery, and additional fin rays to upgrade to a Scout — same platform at different scales. That's a retention model DJI doesn't have.</p>
+      </details>
+    </div>
+
+    <!-- SCOUT — featured, full width -->
+    <div class="info-card" style="border-top: 3px solid var(--accent);">
+      <h3 style="color: var(--accent);">SEAHORSE SCOUT</h3>
+      <div class="scout-hero">
+        <!-- LEFT: SVG + description -->
+        <div class="scout-hero-left">
+          <svg viewBox="0 0 280 130" style="width:100%;height:auto;margin:8px 0 12px;display:block;" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <filter id="gs"><feDropShadow dx="0" dy="1" stdDeviation="2" flood-color="#3b82f6" flood-opacity="0.15"/></filter>
+            </defs>
+            <ellipse cx="48" cy="50" rx="26" ry="24" fill="rgba(59,130,246,0.06)" stroke="#3b82f6" stroke-width="1.5" filter="url(#gs)"/>
+            <circle cx="38" cy="42" r="7" fill="rgba(59,130,246,0.12)" stroke="#3b82f6" stroke-width="1.2"/>
+            <circle cx="38" cy="42" r="3" fill="#3b82f6" opacity="0.4"/>
+            <circle cx="38" cy="58" r="7" fill="rgba(59,130,246,0.12)" stroke="#3b82f6" stroke-width="1.2"/>
+            <circle cx="38" cy="58" r="3" fill="#3b82f6" opacity="0.4"/>
+            <circle cx="30" cy="38" r="1.2" fill="#8b0000" opacity="0.7"/>
+            <circle cx="30" cy="62" r="1.2" fill="#8b0000" opacity="0.7"/>
+            <rect x="74" y="34" width="10" height="32" fill="rgba(59,130,246,0.10)" stroke="#3b82f6" stroke-width="1"/>
+            <rect x="86" y="35" width="10" height="30" fill="rgba(59,130,246,0.10)" stroke="#3b82f6" stroke-width="1"/>
+            <rect x="98" y="36" width="9" height="28" fill="rgba(59,130,246,0.09)" stroke="#3b82f6" stroke-width="1"/>
+            <rect x="109" y="37" width="9" height="26" fill="rgba(59,130,246,0.09)" stroke="#3b82f6" stroke-width="1"/>
+            <rect x="120" y="38" width="8" height="24" fill="rgba(59,130,246,0.08)" stroke="#3b82f6" stroke-width="1"/>
+            <rect x="130" y="39" width="8" height="22" fill="rgba(59,130,246,0.08)" stroke="#3b82f6" stroke-width="1"/>
+            <rect x="140" y="40" width="8" height="20" fill="rgba(59,130,246,0.07)" stroke="#3b82f6" stroke-width="1"/>
+            <rect x="150" y="41" width="7" height="18" fill="rgba(59,130,246,0.07)" stroke="#3b82f6" stroke-width="1"/>
+            <rect x="159" y="42" width="7" height="16" fill="rgba(59,130,246,0.06)" stroke="#3b82f6" stroke-width="1"/>
+            <rect x="168" y="43" width="7" height="14" fill="rgba(59,130,246,0.06)" stroke="#3b82f6" stroke-width="1"/>
+            <rect x="177" y="44" width="6" height="12" fill="rgba(59,130,246,0.05)" stroke="#3b82f6" stroke-width="1"/>
+            <rect x="185" y="45" width="6" height="10" fill="rgba(59,130,246,0.05)" stroke="#3b82f6" stroke-width="1"/>
+            <rect x="193" y="46" width="5" height="8" fill="rgba(59,130,246,0.04)" stroke="#3b82f6" stroke-width="1"/>
+            <rect x="82" y="33" width="14" height="3" fill="rgba(147,197,253,0.25)" stroke="#93c5fd" stroke-width="0.5"/>
+            <rect x="106" y="35" width="14" height="3" fill="rgba(147,197,253,0.25)" stroke="#93c5fd" stroke-width="0.5"/>
+            <rect x="130" y="37" width="14" height="3" fill="rgba(147,197,253,0.25)" stroke="#93c5fd" stroke-width="0.5"/>
+            <path d="M 76,16 Q 82,14 88,18 Q 94,16 100,19 Q 106,17 112,20 Q 118,18 124,21 Q 130,19 136,23 Q 142,21 148,25 Q 154,23 160,27"
+                  fill="rgba(59,130,246,0.06)" stroke="#3b82f6" stroke-width="0.6" opacity="0.4"/>
+            <line x1="80" y1="34" x2="76" y2="16" stroke="#3b82f6" stroke-width="1.2" opacity="0.6"/>
+            <circle cx="76" cy="16" r="1.5" fill="#3b82f6" opacity="0.5"/>
+            <line x1="92" y1="35" x2="88" y2="18" stroke="#3b82f6" stroke-width="1.2" opacity="0.6"/>
+            <circle cx="88" cy="18" r="1.5" fill="#3b82f6" opacity="0.5"/>
+            <line x1="104" y1="36" x2="100" y2="19" stroke="#3b82f6" stroke-width="1.2" opacity="0.6"/>
+            <circle cx="100" cy="19" r="1.5" fill="#3b82f6" opacity="0.5"/>
+            <line x1="116" y1="37" x2="112" y2="20" stroke="#3b82f6" stroke-width="1.2" opacity="0.6"/>
+            <circle cx="112" cy="20" r="1.5" fill="#3b82f6" opacity="0.5"/>
+            <line x1="128" y1="38" x2="124" y2="21" stroke="#3b82f6" stroke-width="1.2" opacity="0.6"/>
+            <circle cx="124" cy="21" r="1.5" fill="#3b82f6" opacity="0.5"/>
+            <line x1="140" y1="40" x2="136" y2="23" stroke="#3b82f6" stroke-width="1.2" opacity="0.6"/>
+            <circle cx="136" cy="23" r="1.5" fill="#3b82f6" opacity="0.5"/>
+            <line x1="152" y1="41" x2="148" y2="25" stroke="#3b82f6" stroke-width="1.2" opacity="0.6"/>
+            <circle cx="148" cy="25" r="1.5" fill="#3b82f6" opacity="0.5"/>
+            <line x1="164" y1="43" x2="160" y2="27" stroke="#3b82f6" stroke-width="1.2" opacity="0.6"/>
+            <circle cx="160" cy="27" r="1.5" fill="#3b82f6" opacity="0.5"/>
+            <path d="M198,50 Q210,52 215,60 Q218,70 212,78 Q206,84 200,80" fill="none" stroke="#3b82f6" stroke-width="1.2" opacity="0.5"/>
+            <line x1="200" y1="80" x2="200" y2="100" stroke="#93c5fd" stroke-width="1" stroke-dasharray="4,3" opacity="0.4"/>
+            <text x="38" y="82" text-anchor="middle" font-size="6" font-family="JetBrains Mono, monospace" fill="#3b82f6" opacity="0.7">2x EYE</text>
+            <text x="130" y="82" text-anchor="middle" font-size="6" font-family="JetBrains Mono, monospace" fill="#3b82f6" opacity="0.7">25 SEG</text>
+            <text x="110" y="10" text-anchor="middle" font-size="6" font-family="JetBrains Mono, monospace" fill="#3b82f6" opacity="0.5">8 FIN</text>
+            <text x="110" y="34" text-anchor="middle" font-size="5" font-family="JetBrains Mono, monospace" fill="#93c5fd" opacity="0.5">SOLAR</text>
+            <line x1="40" y1="115" x2="200" y2="115" stroke="#3b82f6" stroke-width="0.5" opacity="0.3"/>
+            <text x="120" y="125" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#3b82f6" opacity="0.4">25–35 cm</text>
+          </svg>
+          <p style="margin: 0; font-size: 12px; color: var(--text-dim); line-height: 1.7;">
+            Boat + shore angler. Dual fisheye VR180 stereo — immersive underwater vision + depth mapping. NIR stealth mode sees fish without spooking them. Map structure, anchor and observe, mark waypoints. This is MVP 1.
+          </p>
+        </div>
+        <!-- RIGHT: Specs -->
+        <div class="scout-hero-right">
+          <div class="step-list">
+            <div class="step">
+              <div class="step-num" style="background: var(--accent-dim); color: var(--accent);">Size</div>
+              <div class="step-text">25–35cm, 25–30 segments</div>
+            </div>
+            <div class="step">
+              <div class="step-num" style="background: var(--accent-dim); color: var(--accent);">Fins</div>
+              <div class="step-text">8 dorsal rays. Fin-only. ~0.2 m/s</div>
+            </div>
+            <div class="step">
+              <div class="step-num" style="background: var(--accent-dim); color: var(--accent);">Battery</div>
+              <div class="step-text">2S 2200mAh. ~1.5hr swim, 8-12hr patrol</div>
+            </div>
+            <div class="step">
+              <div class="step-num" style="background: var(--accent-dim); color: var(--accent);">Range</div>
+              <div class="step-text">50m tether. Area scouting</div>
+            </div>
+            <div class="step">
+              <div class="step-num" style="background: var(--accent-dim); color: var(--accent);">Tail</div>
+              <div class="step-text">Prehensile (tendon-driven curl)</div>
+            </div>
+            <div class="step">
+              <div class="step-num" style="background: var(--accent-dim); color: var(--accent);">Harvest</div>
+              <div class="step-text">Solar + turbine. All-day patrol capable</div>
+            </div>
+            <div class="step">
+              <div class="step-num" style="background: var(--accent-dim); color: var(--accent);">Vision</div>
+              <div class="step-text">2x IMX219 NoIR fisheye · 940nm LED ring per eye · Visible/NIR switchable</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- DISABLED <p style="margin-top: 8px; font-family: 'JetBrains Mono', monospace; font-size: 14px; color: var(--accent); font-weight: 600;">Est. ~$350–450</p> -->
+    </div>
+
+    <!-- MINI + PRO — side by side -->
+    <div class="grid-2">
+      <div class="info-card" style="border-top: 3px solid var(--green);">
+        <h3 style="color: var(--green);">SEAHORSE MINI</h3>
+        <svg viewBox="0 0 280 120" style="width:100%;height:auto;margin:8px 0 12px;display:block;" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <filter id="gm"><feDropShadow dx="0" dy="1" stdDeviation="2" flood-color="#38bdf8" flood-opacity="0.15"/></filter>
+          </defs>
+          <ellipse cx="52" cy="48" rx="22" ry="20" fill="rgba(56,189,248,0.06)" stroke="#38bdf8" stroke-width="1.5" filter="url(#gm)"/>
+          <circle cx="44" cy="42" r="6" fill="rgba(56,189,248,0.12)" stroke="#38bdf8" stroke-width="1.2"/>
+          <circle cx="44" cy="42" r="2.5" fill="#38bdf8" opacity="0.4"/>
+          <circle cx="36" cy="38" r="1.2" fill="#8b0000" opacity="0.7"/>
+          <rect x="74" y="34" width="12" height="28" fill="rgba(56,189,248,0.10)" stroke="#38bdf8" stroke-width="1"/>
+          <rect x="88" y="35" width="11" height="26" fill="rgba(56,189,248,0.09)" stroke="#38bdf8" stroke-width="1"/>
+          <rect x="101" y="36" width="11" height="24" fill="rgba(56,189,248,0.09)" stroke="#38bdf8" stroke-width="1"/>
+          <rect x="114" y="37" width="10" height="22" fill="rgba(56,189,248,0.08)" stroke="#38bdf8" stroke-width="1"/>
+          <rect x="126" y="38" width="10" height="20" fill="rgba(56,189,248,0.08)" stroke="#38bdf8" stroke-width="1"/>
+          <rect x="138" y="40" width="9" height="18" fill="rgba(56,189,248,0.07)" stroke="#38bdf8" stroke-width="1"/>
+          <rect x="149" y="41" width="9" height="16" fill="rgba(56,189,248,0.07)" stroke="#38bdf8" stroke-width="1"/>
+          <rect x="160" y="43" width="8" height="14" fill="rgba(56,189,248,0.06)" stroke="#38bdf8" stroke-width="1"/>
+          <rect x="170" y="44" width="8" height="12" fill="rgba(56,189,248,0.06)" stroke="#38bdf8" stroke-width="1"/>
+          <rect x="180" y="45" width="7" height="10" fill="rgba(56,189,248,0.05)" stroke="#38bdf8" stroke-width="1"/>
+          <rect x="189" y="46" width="7" height="8" fill="rgba(56,189,248,0.05)" stroke="#38bdf8" stroke-width="1"/>
+          <rect x="198" y="47" width="6" height="6" fill="rgba(56,189,248,0.04)" stroke="#38bdf8" stroke-width="1"/>
+          <!-- Dorsal fins — 4 rays with tip caps + membrane -->
+          <path d="M 86,18 Q 95,16 104,20 Q 113,18 122,22 Q 131,20 140,24"
+                fill="rgba(56,189,248,0.06)" stroke="#38bdf8" stroke-width="0.6" opacity="0.4"/>
+          <line x1="90" y1="35" x2="86" y2="18" stroke="#38bdf8" stroke-width="1.2" opacity="0.6"/>
+          <circle cx="86" cy="18" r="1.5" fill="#38bdf8" opacity="0.5"/>
+          <line x1="108" y1="36" x2="104" y2="20" stroke="#38bdf8" stroke-width="1.2" opacity="0.6"/>
+          <circle cx="104" cy="20" r="1.5" fill="#38bdf8" opacity="0.5"/>
+          <line x1="126" y1="38" x2="122" y2="22" stroke="#38bdf8" stroke-width="1.2" opacity="0.6"/>
+          <circle cx="122" cy="22" r="1.5" fill="#38bdf8" opacity="0.5"/>
+          <line x1="144" y1="40" x2="140" y2="24" stroke="#38bdf8" stroke-width="1.2" opacity="0.6"/>
+          <circle cx="140" cy="24" r="1.5" fill="#38bdf8" opacity="0.5"/>
+          <line x1="204" y1="50" x2="220" y2="56" stroke="#38bdf8" stroke-width="1" opacity="0.4"/>
+          <line x1="220" y1="56" x2="260" y2="56" stroke="#93c5fd" stroke-width="1" stroke-dasharray="4,3" opacity="0.4"/>
+          <text x="44" y="78" text-anchor="middle" font-size="6" font-family="JetBrains Mono, monospace" fill="#38bdf8" opacity="0.7">1x EYE</text>
+          <text x="130" y="78" text-anchor="middle" font-size="6" font-family="JetBrains Mono, monospace" fill="#38bdf8" opacity="0.7">12 SEG</text>
+          <text x="90" y="12" text-anchor="middle" font-size="6" font-family="JetBrains Mono, monospace" fill="#38bdf8" opacity="0.5">4 FIN</text>
+          <line x1="50" y1="100" x2="200" y2="100" stroke="#38bdf8" stroke-width="0.5" opacity="0.3"/>
+          <text x="125" y="110" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#38bdf8" opacity="0.4">15–20 cm</text>
+        </svg>
+        <p style="margin-bottom: 12px; font-size: 12px; color: var(--text-dim);">
+          Wade fisherman. Peek under a cut bank, check a pool. Single fisheye — 360 mono VR look-around on your phone. NIR stealth mode for night/murky water. Fits in a vest pocket. The gateway product.
+        </p>
+        <div class="step-list">
+          <div class="step">
+            <div class="step-num" style="background: var(--green-dim); color: var(--green);">Size</div>
+            <div class="step-text">15–20cm, 12–15 segments</div>
+          </div>
+          <div class="step">
+            <div class="step-num" style="background: var(--green-dim); color: var(--green);">Fins</div>
+            <div class="step-text">4 dorsal rays. Fin-only propulsion. ~0.1 m/s</div>
+          </div>
+          <div class="step">
+            <div class="step-num" style="background: var(--green-dim); color: var(--green);">Battery</div>
+            <div class="step-text">1S 1000mAh. ~30-45 min swim</div>
+          </div>
+          <div class="step">
+            <div class="step-num" style="background: var(--green-dim); color: var(--green);">Range</div>
+            <div class="step-text">20-30m tether. Close-range look tool</div>
+          </div>
+          <div class="step">
+            <div class="step-num" style="background: var(--green-dim); color: var(--green);">Tail</div>
+            <div class="step-text">Passive (no prehensile grip)</div>
+          </div>
+          <div class="step">
+            <div class="step-num" style="background: var(--green-dim); color: var(--green);">Harvest</div>
+            <div class="step-text">None</div>
+          </div>
+          <div class="step">
+            <div class="step-num" style="background: var(--green-dim); color: var(--green);">Vision</div>
+            <div class="step-text">1x IMX219 NoIR fisheye · 940nm LED ring (4x LEDs) · Stealth Mode</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="info-card" style="border-top: 3px solid var(--pink);">
+        <h3 style="color: var(--pink);">SEAHORSE PRO</h3>
+        <!-- TIER WIREFRAME SVG -->
+        <svg viewBox="0 0 280 130" style="width:100%;height:auto;margin:8px 0 12px;display:block;" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <filter id="gp"><feDropShadow dx="0" dy="1" stdDeviation="2" flood-color="#60a5fa" flood-opacity="0.15"/></filter>
+          </defs>
+          <!-- Head — large, dual eyes -->
+          <ellipse cx="42" cy="50" rx="28" ry="26" fill="rgba(96,165,250,0.06)" stroke="#60a5fa" stroke-width="1.5" filter="url(#gp)"/>
+          <!-- Dome viewport left -->
+          <circle cx="32" cy="40" r="8" fill="rgba(96,165,250,0.12)" stroke="#60a5fa" stroke-width="1.2"/>
+          <circle cx="32" cy="40" r="3.5" fill="#60a5fa" opacity="0.4"/>
+          <!-- Dome viewport right -->
+          <circle cx="32" cy="60" r="8" fill="rgba(96,165,250,0.12)" stroke="#60a5fa" stroke-width="1.2"/>
+          <circle cx="32" cy="60" r="3.5" fill="#60a5fa" opacity="0.4"/>
+          <!-- NIR high-power array -->
+          <circle cx="22" cy="36" r="1.2" fill="#8b0000" opacity="0.7"/>
+          <circle cx="22" cy="44" r="1.2" fill="#8b0000" opacity="0.7"/>
+          <circle cx="22" cy="56" r="1.2" fill="#8b0000" opacity="0.7"/>
+          <circle cx="22" cy="64" r="1.2" fill="#8b0000" opacity="0.7"/>
+          <!-- Body segments — 35+ segments, denser -->
+          <rect x="70" y="32" width="8" height="36" fill="rgba(96,165,250,0.10)" stroke="#60a5fa" stroke-width="0.8"/>
+          <rect x="80" y="33" width="8" height="34" fill="rgba(96,165,250,0.10)" stroke="#60a5fa" stroke-width="0.8"/>
+          <rect x="90" y="34" width="7" height="32" fill="rgba(96,165,250,0.09)" stroke="#60a5fa" stroke-width="0.8"/>
+          <rect x="99" y="35" width="7" height="30" fill="rgba(96,165,250,0.09)" stroke="#60a5fa" stroke-width="0.8"/>
+          <rect x="108" y="36" width="7" height="28" fill="rgba(96,165,250,0.08)" stroke="#60a5fa" stroke-width="0.8"/>
+          <rect x="117" y="37" width="6" height="26" fill="rgba(96,165,250,0.08)" stroke="#60a5fa" stroke-width="0.8"/>
+          <rect x="125" y="38" width="6" height="24" fill="rgba(96,165,250,0.07)" stroke="#60a5fa" stroke-width="0.8"/>
+          <rect x="133" y="39" width="6" height="22" fill="rgba(96,165,250,0.07)" stroke="#60a5fa" stroke-width="0.8"/>
+          <rect x="141" y="40" width="6" height="20" fill="rgba(96,165,250,0.06)" stroke="#60a5fa" stroke-width="0.8"/>
+          <rect x="149" y="41" width="5" height="18" fill="rgba(96,165,250,0.06)" stroke="#60a5fa" stroke-width="0.8"/>
+          <rect x="156" y="42" width="5" height="16" fill="rgba(96,165,250,0.05)" stroke="#60a5fa" stroke-width="0.8"/>
+          <rect x="163" y="43" width="5" height="14" fill="rgba(96,165,250,0.05)" stroke="#60a5fa" stroke-width="0.8"/>
+          <rect x="170" y="44" width="5" height="12" fill="rgba(96,165,250,0.04)" stroke="#60a5fa" stroke-width="0.8"/>
+          <rect x="177" y="45" width="4" height="10" fill="rgba(96,165,250,0.04)" stroke="#60a5fa" stroke-width="0.8"/>
+          <!-- Solar cells — larger panels -->
+          <rect x="76" y="31" width="18" height="3" fill="rgba(147,197,253,0.25)" stroke="#93c5fd" stroke-width="0.5"/>
+          <rect x="100" y="33" width="18" height="3" fill="rgba(147,197,253,0.25)" stroke="#93c5fd" stroke-width="0.5"/>
+          <rect x="124" y="36" width="18" height="3" fill="rgba(147,197,253,0.25)" stroke="#93c5fd" stroke-width="0.5"/>
+          <rect x="148" y="39" width="14" height="3" fill="rgba(147,197,253,0.25)" stroke="#93c5fd" stroke-width="0.5"/>
+          <!-- Dorsal fins — 12 rays with tip caps + membrane -->
+          <path d="M 70,14 Q 75,12 80,16 Q 85,14 90,17 Q 95,15 100,18 Q 105,16 110,19 Q 114,17 118,20 Q 122,18 126,21 Q 130,19 134,22 Q 138,20 142,24 Q 146,22 150,25 Q 153,23 156,26 Q 160,24 164,28"
+                fill="rgba(96,165,250,0.05)" stroke="#60a5fa" stroke-width="0.5" opacity="0.4"/>
+          <line x1="74" y1="32" x2="70" y2="14" stroke="#60a5fa" stroke-width="1.1" opacity="0.6"/>
+          <circle cx="70" cy="14" r="1.3" fill="#60a5fa" opacity="0.5"/>
+          <line x1="84" y1="33" x2="80" y2="16" stroke="#60a5fa" stroke-width="1.1" opacity="0.6"/>
+          <circle cx="80" cy="16" r="1.3" fill="#60a5fa" opacity="0.5"/>
+          <line x1="94" y1="34" x2="90" y2="17" stroke="#60a5fa" stroke-width="1.1" opacity="0.6"/>
+          <circle cx="90" cy="17" r="1.3" fill="#60a5fa" opacity="0.5"/>
+          <line x1="104" y1="35" x2="100" y2="18" stroke="#60a5fa" stroke-width="1.1" opacity="0.6"/>
+          <circle cx="100" cy="18" r="1.3" fill="#60a5fa" opacity="0.5"/>
+          <line x1="114" y1="36" x2="110" y2="19" stroke="#60a5fa" stroke-width="1.1" opacity="0.6"/>
+          <circle cx="110" cy="19" r="1.3" fill="#60a5fa" opacity="0.5"/>
+          <line x1="122" y1="37" x2="118" y2="20" stroke="#60a5fa" stroke-width="1.1" opacity="0.6"/>
+          <circle cx="118" cy="20" r="1.3" fill="#60a5fa" opacity="0.5"/>
+          <line x1="130" y1="38" x2="126" y2="21" stroke="#60a5fa" stroke-width="1.1" opacity="0.6"/>
+          <circle cx="126" cy="21" r="1.3" fill="#60a5fa" opacity="0.5"/>
+          <line x1="138" y1="39" x2="134" y2="22" stroke="#60a5fa" stroke-width="1.1" opacity="0.6"/>
+          <circle cx="134" cy="22" r="1.3" fill="#60a5fa" opacity="0.5"/>
+          <line x1="146" y1="40" x2="142" y2="24" stroke="#60a5fa" stroke-width="1.1" opacity="0.6"/>
+          <circle cx="142" cy="24" r="1.3" fill="#60a5fa" opacity="0.5"/>
+          <line x1="154" y1="41" x2="150" y2="25" stroke="#60a5fa" stroke-width="1.1" opacity="0.6"/>
+          <circle cx="150" cy="25" r="1.3" fill="#60a5fa" opacity="0.5"/>
+          <line x1="160" y1="42" x2="156" y2="26" stroke="#60a5fa" stroke-width="1.1" opacity="0.6"/>
+          <circle cx="156" cy="26" r="1.3" fill="#60a5fa" opacity="0.5"/>
+          <line x1="168" y1="43" x2="164" y2="28" stroke="#60a5fa" stroke-width="1.1" opacity="0.6"/>
+          <circle cx="164" cy="28" r="1.3" fill="#60a5fa" opacity="0.5"/>
+          <!-- Prehensile tail — advanced curl -->
+          <path d="M181,50 Q195,54 200,66 Q203,78 196,88 Q188,96 180,92 Q174,86 178,78" fill="none" stroke="#60a5fa" stroke-width="1.2" opacity="0.5"/>
+          <!-- Tail thruster -->
+          <circle cx="185" cy="50" r="4" fill="rgba(96,165,250,0.12)" stroke="#60a5fa" stroke-width="0.8"/>
+          <text x="185" y="52" text-anchor="middle" font-size="4" font-family="JetBrains Mono, monospace" fill="#60a5fa" opacity="0.6">T</text>
+          <!-- Labels -->
+          <text x="32" y="84" text-anchor="middle" font-size="6" font-family="JetBrains Mono, monospace" fill="#60a5fa" opacity="0.7">2x EYE</text>
+          <text x="120" y="84" text-anchor="middle" font-size="6" font-family="JetBrains Mono, monospace" fill="#60a5fa" opacity="0.7">35+ SEG</text>
+          <text x="100" y="9" text-anchor="middle" font-size="6" font-family="JetBrains Mono, monospace" fill="#60a5fa" opacity="0.5">12 FIN</text>
+          <!-- Scale bar -->
+          <line x1="30" y1="115" x2="200" y2="115" stroke="#60a5fa" stroke-width="0.5" opacity="0.3"/>
+          <text x="115" y="125" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#60a5fa" opacity="0.4">40–50 cm</text>
+        </svg>
+        <p style="margin-bottom: 12px; font-size: 12px; color: var(--text-dim);">
+          Guide, tournament angler. Dual fisheye VR180 + ML fish detection. NIR stealth gives unbiased fish observation day or night. Transit a kilometer, scout multiple spots, long-duration patrol. The serious tool.
+        </p>
+        <div class="step-list">
+          <div class="step">
+            <div class="step-num" style="background: var(--pink-dim); color: var(--pink);">Size</div>
+            <div class="step-text">40–50cm, 35+ segments</div>
+          </div>
+          <div class="step">
+            <div class="step-num" style="background: var(--pink-dim); color: var(--pink);">Fins</div>
+            <div class="step-text">12 dorsal rays + tail thruster. Hybrid. ~1+ m/s transit, ~0.4 m/s silent</div>
+          </div>
+          <div class="step">
+            <div class="step-num" style="background: var(--pink-dim); color: var(--pink);">Battery</div>
+            <div class="step-text">3S 4400mAh. ~1hr transit, 12hr+ patrol</div>
+          </div>
+          <div class="step">
+            <div class="step-num" style="background: var(--pink-dim); color: var(--pink);">Range</div>
+            <div class="step-text">100m tether or autonomous (future). Multi-spot scouting</div>
+          </div>
+          <div class="step">
+            <div class="step-num" style="background: var(--pink-dim); color: var(--pink);">Tail</div>
+            <div class="step-text">Advanced prehensile (2-axis curl, larger grip)</div>
+          </div>
+          <div class="step">
+            <div class="step-num" style="background: var(--pink-dim); color: var(--pink);">Harvest</div>
+            <div class="step-text">Solar + turbine + larger panels. All-day+</div>
+          </div>
+          <div class="step">
+            <div class="step-num" style="background: var(--pink-dim); color: var(--pink);">Vision</div>
+            <div class="step-text">2x IMX219 NoIR fisheye · 940nm high-power array (8x LEDs/eye) · 4-5m NIR range · Visible/NIR/Dual mode</div>
+          </div>
+        </div>
+        <!-- DISABLED <p style="margin-top: 8px; font-family: 'JetBrains Mono', monospace; font-size: 14px; color: var(--pink); font-weight: 600;">Est. ~$700–1000</p> -->
+      </div>
+    </div>
+
+    <!-- DISABLED — High-Speed Tiers hidden for now -->
+    <div class="info-card" style="display:none; margin-top: 24px; border-left: 3px solid var(--text-muted);">
+      <h3 style="color: var(--text-dim); font-size: 13px; letter-spacing: 1px; text-transform: uppercase;">High-Speed Tiers</h3>
+      <p style="font-size: 13px; color: var(--text-dim);">90% hover. 10% dart. <span class="highlight">Stealth-first, burst when needed.</span></p>
+      <details style="margin-top: 8px; cursor: pointer;">
+        <summary style="font-family: 'IBM Plex Sans Condensed', sans-serif; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-dim); font-weight: 600; list-style: none;">WHY BURST ▸</summary>
+        <p style="margin-top: 8px; font-size: 12px; color: var(--text-dim); line-height: 1.7;">Real seahorses are the most effective predators in the ocean — 90%+ strike success rate. They don't chase. They hover, blend in, wait, and strike. Sprint follows the same philosophy: silent patrol, explosive repositioning when needed. Sea Lion extends that into long-range autonomous survey.</p>
+      </details>
+    </div>
+
+    <div class="grid-2" style="display:none;">
+      <div class="info-card" style="border-top: 3px solid var(--amber);">
+        <h3 style="color: var(--amber);">SEAHORSE SPRINT</h3>
+        <p style="font-size: 11px; color: var(--text-dim); margin-bottom: 8px; font-family: 'JetBrains Mono', monospace;">FAIRED SEAHORSE — BURST ESCAPE + RAPID REPOSITION</p>
+        <!-- TIER WIREFRAME SVG -->
+        <svg viewBox="0 0 340 130" style="width:100%;height:auto;margin:8px 0 12px;display:block;" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <filter id="ga"><feDropShadow dx="0" dy="1" stdDeviation="2" flood-color="#93c5fd" flood-opacity="0.15"/></filter>
+          </defs>
+          <!-- Hydrodynamic fairing — outer shell -->
+          <path d="M30,50 Q30,22 70,18 L240,28 Q270,32 275,50 Q270,68 240,72 L70,82 Q30,78 30,50 Z" fill="rgba(147,197,253,0.04)" stroke="#93c5fd" stroke-width="1.5" filter="url(#ga)"/>
+          <!-- Inner seahorse body visible through fairing — dashed -->
+          <ellipse cx="60" cy="50" rx="18" ry="18" fill="none" stroke="#93c5fd" stroke-width="0.6" stroke-dasharray="3,2" opacity="0.3"/>
+          <!-- Dual eyes — flush dome viewports -->
+          <circle cx="40" cy="42" r="6" fill="rgba(147,197,253,0.15)" stroke="#93c5fd" stroke-width="1.2"/>
+          <circle cx="40" cy="42" r="2.5" fill="#93c5fd" opacity="0.4"/>
+          <circle cx="40" cy="58" r="6" fill="rgba(147,197,253,0.15)" stroke="#93c5fd" stroke-width="1.2"/>
+          <circle cx="40" cy="58" r="2.5" fill="#93c5fd" opacity="0.4"/>
+          <!-- Sonar dome — forward -->
+          <ellipse cx="33" cy="50" rx="4" ry="8" fill="rgba(147,197,253,0.08)" stroke="#93c5fd" stroke-width="0.8" opacity="0.5"/>
+          <!-- Inner segments — ghosted -->
+          <rect x="82" y="38" width="7" height="24" fill="none" stroke="#93c5fd" stroke-width="0.4" stroke-dasharray="2,2" opacity="0.2"/>
+          <rect x="94" y="39" width="7" height="22" fill="none" stroke="#93c5fd" stroke-width="0.4" stroke-dasharray="2,2" opacity="0.2"/>
+          <rect x="106" y="40" width="7" height="20" fill="none" stroke="#93c5fd" stroke-width="0.4" stroke-dasharray="2,2" opacity="0.2"/>
+          <rect x="118" y="41" width="6" height="18" fill="none" stroke="#93c5fd" stroke-width="0.4" stroke-dasharray="2,2" opacity="0.2"/>
+          <rect x="130" y="42" width="6" height="16" fill="none" stroke="#93c5fd" stroke-width="0.4" stroke-dasharray="2,2" opacity="0.2"/>
+          <rect x="142" y="43" width="6" height="14" fill="none" stroke="#93c5fd" stroke-width="0.4" stroke-dasharray="2,2" opacity="0.2"/>
+          <!-- Water jet at tail -->
+          <circle cx="268" cy="50" r="8" fill="rgba(147,197,253,0.12)" stroke="#93c5fd" stroke-width="1.2"/>
+          <text x="268" y="53" text-anchor="middle" font-size="6" font-family="JetBrains Mono, monospace" fill="#93c5fd" font-weight="600">JET</text>
+          <!-- Burst exhaust lines -->
+          <line x1="276" y1="46" x2="296" y2="44" stroke="#93c5fd" stroke-width="0.6" opacity="0.3"/>
+          <line x1="276" y1="50" x2="300" y2="50" stroke="#93c5fd" stroke-width="0.6" opacity="0.3"/>
+          <line x1="276" y1="54" x2="296" y2="56" stroke="#93c5fd" stroke-width="0.6" opacity="0.3"/>
+          <!-- Labels -->
+          <text x="33" y="28" text-anchor="middle" font-size="5" font-family="JetBrains Mono, monospace" fill="#93c5fd" opacity="0.5">SONAR</text>
+          <text x="150" y="18" text-anchor="middle" font-size="6" font-family="JetBrains Mono, monospace" fill="#93c5fd" opacity="0.5">RIGID FAIRING</text>
+          <text x="100" y="54" text-anchor="middle" font-size="5" font-family="JetBrains Mono, monospace" fill="#93c5fd" opacity="0.3">SEAHORSE INSIDE</text>
+          <text x="310" y="52" font-size="5" font-family="JetBrains Mono, monospace" fill="#93c5fd" opacity="0.4">10 m/s</text>
+          <!-- Scale bar -->
+          <line x1="40" y1="115" x2="270" y2="115" stroke="#93c5fd" stroke-width="0.5" opacity="0.3"/>
+          <text x="155" y="125" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#93c5fd" opacity="0.4">35–45 cm</text>
+        </svg>
+        <p style="margin-bottom: 12px; font-size: 12px; color: var(--text-dim);">
+          Same stealth patrol as Pro — but with an escape button. Anchored on tail, NIR stealth, silent fins. When a boat approaches, current shifts, or you need to reposition 50m upstream: jet fires, 10 m/s burst for seconds, then back to stealth. Like a real seahorse — 90% hover, 10% dart. Global shutter + sonar only activate during burst to avoid obstacles.
+        </p>
+        <div class="step-list">
+          <div class="step">
+            <div class="step-num" style="background: var(--amber-dim); color: var(--amber);">S</div>
+            <div class="step-text"><strong>Size:</strong> 35–45cm, rigid hydrodynamic fairing over seahorse segments</div>
+          </div>
+          <div class="step">
+            <div class="step-num" style="background: var(--amber-dim); color: var(--amber);">V</div>
+            <div class="step-text"><strong>Burst speed:</strong> ~10 m/s (36 km/h) for 5-10s — dodge boats, escape current, reposition 50m. Patrols on silent fins like Pro</div>
+          </div>
+          <div class="step">
+            <div class="step-num" style="background: var(--amber-dim); color: var(--amber);">D</div>
+            <div class="step-text"><strong>Drive:</strong> 24mm water jet (burst mode). Silent dorsal fin propulsion (patrol mode). Jet fires only when needed</div>
+          </div>
+          <div class="step">
+            —
+            <div class="step-text"><strong>Vision:</strong> 2x IMX296 global shutter (120fps during burst) · 940nm flood + spot · Forward sonar (50m obstacle avoidance)</div>
+          </div>
+          <div class="step">
+            —
+            <div class="step-text"><strong>Compute:</strong> Jetson Orin Nano — ML stereo depth, sonar fusion during burst, standard pipeline during patrol</div>
+          </div>
+          <div class="step">
+            —
+            <div class="step-text"><strong>Nav:</strong> Tethered during patrol. Autonomous burst escape (INS/DVL + RF buoy relay for reconnect)</div>
+          </div>
+          <div class="step">
+            <div class="step-num" style="background: var(--amber-dim); color: var(--amber);">B</div>
+            <div class="step-text"><strong>Battery:</strong> 3S-4S 4400+ mAh. High-discharge cells for burst jet — most energy still goes to patrol</div>
+          </div>
+        </div>
+        <!-- DISABLED <p style="margin-top: 8px; font-family: 'JetBrains Mono', monospace; font-size: 14px; color: var(--amber); font-weight: 600;">Est. ~$2,000–3,000</p> -->
+      </div>
+
+      <div class="info-card" style="border-top: 3px solid var(--purple);">
+        <h3 style="color: var(--purple);">SEA LION</h3>
+        <p style="font-size: 11px; color: var(--text-dim); margin-bottom: 8px; font-family: 'JetBrains Mono', monospace;">SEPARATE PRODUCT — LONG-RANGE AUTONOMOUS SURVEY + DEEP DIVE</p>
+        <!-- TIER WIREFRAME SVG -->
+        <svg viewBox="0 0 340 140" style="width:100%;height:auto;margin:8px 0 12px;display:block;" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <filter id="gl"><feDropShadow dx="0" dy="1" stdDeviation="2" flood-color="#818cf8" flood-opacity="0.15"/></filter>
+          </defs>
+          <!-- Sea lion body — fusiform, organic curves -->
+          <path d="M55,52 Q40,38 30,36 Q18,34 14,42 Q10,48 14,54 Q18,60 30,58 Q38,57 50,54 Q65,42 90,38 L200,34 Q250,32 275,40 Q295,46 300,56 Q295,66 275,70 Q250,74 200,72 L90,68 Q65,66 55,58 Z" fill="rgba(129,140,248,0.05)" stroke="#818cf8" stroke-width="1.5" filter="url(#gl)"/>
+          <!-- Snout -->
+          <ellipse cx="18" cy="48" rx="8" ry="7" fill="rgba(129,140,248,0.08)" stroke="#818cf8" stroke-width="1" opacity="0.6"/>
+          <!-- Whisker sensors -->
+          <line x1="12" y1="44" x2="2" y2="40" stroke="#818cf8" stroke-width="0.5" opacity="0.4"/>
+          <line x1="12" y1="47" x2="2" y2="46" stroke="#818cf8" stroke-width="0.5" opacity="0.4"/>
+          <line x1="12" y1="50" x2="2" y2="52" stroke="#818cf8" stroke-width="0.5" opacity="0.4"/>
+          <line x1="12" y1="53" x2="2" y2="56" stroke="#818cf8" stroke-width="0.5" opacity="0.4"/>
+          <!-- Eye -->
+          <circle cx="30" cy="42" r="5" fill="rgba(129,140,248,0.15)" stroke="#818cf8" stroke-width="1.2"/>
+          <circle cx="30" cy="42" r="2" fill="#818cf8" opacity="0.4"/>
+          <!-- NIR array around eye -->
+          <circle cx="24" cy="39" r="1" fill="#8b0000" opacity="0.6"/>
+          <circle cx="24" cy="45" r="1" fill="#8b0000" opacity="0.6"/>
+          <circle cx="36" cy="39" r="1" fill="#8b0000" opacity="0.6"/>
+          <circle cx="36" cy="45" r="1" fill="#8b0000" opacity="0.6"/>
+          <!-- Forward sonar in snout -->
+          <path d="M8,48 Q0,48 0,48" fill="none" stroke="#818cf8" stroke-width="0.6" opacity="0.3"/>
+          <path d="M6,44 Q-4,40 -8,38" fill="none" stroke="#818cf8" stroke-width="0.4" stroke-dasharray="2,2" opacity="0.2"/>
+          <path d="M6,52 Q-4,56 -8,58" fill="none" stroke="#818cf8" stroke-width="0.4" stroke-dasharray="2,2" opacity="0.2"/>
+          <!-- Front flippers — articulated -->
+          <path d="M80,42 Q72,28 60,20 Q56,18 54,22 Q56,28 68,36" fill="rgba(129,140,248,0.06)" stroke="#818cf8" stroke-width="1" opacity="0.5"/>
+          <path d="M80,64 Q72,78 60,86 Q56,88 54,84 Q56,78 68,70" fill="rgba(129,140,248,0.06)" stroke="#818cf8" stroke-width="1" opacity="0.5"/>
+          <!-- Internal compartments — dashed -->
+          <line x1="110" y1="36" x2="110" y2="70" stroke="#818cf8" stroke-width="0.5" stroke-dasharray="2,2" opacity="0.15"/>
+          <line x1="180" y1="34" x2="180" y2="72" stroke="#818cf8" stroke-width="0.5" stroke-dasharray="2,2" opacity="0.15"/>
+          <line x1="240" y1="36" x2="240" y2="70" stroke="#818cf8" stroke-width="0.5" stroke-dasharray="2,2" opacity="0.15"/>
+          <!-- Dorsal sensor ridge -->
+          <path d="M100,38 Q120,32 150,30 Q180,32 200,34" fill="none" stroke="#818cf8" stroke-width="0.6" stroke-dasharray="3,2" opacity="0.3"/>
+          <!-- Rear flippers — main propulsion -->
+          <path d="M280,44 Q290,30 305,24 Q310,22 312,26 Q308,34 296,42" fill="rgba(129,140,248,0.08)" stroke="#818cf8" stroke-width="1.2" opacity="0.6"/>
+          <path d="M280,62 Q290,76 305,82 Q310,84 312,80 Q308,72 296,64" fill="rgba(129,140,248,0.08)" stroke="#818cf8" stroke-width="1.2" opacity="0.6"/>
+          <!-- Tail flukes -->
+          <path d="M296,50 Q310,46 320,38" fill="none" stroke="#818cf8" stroke-width="0.8" opacity="0.3"/>
+          <path d="M296,56 Q310,60 320,68" fill="none" stroke="#818cf8" stroke-width="0.8" opacity="0.3"/>
+          <!-- Labels -->
+          <text x="18" y="30" text-anchor="middle" font-size="5" font-family="JetBrains Mono, monospace" fill="#818cf8" opacity="0.5">SONAR</text>
+          <text x="60" y="14" text-anchor="middle" font-size="5" font-family="JetBrains Mono, monospace" fill="#818cf8" opacity="0.4">FLIPPER</text>
+          <text x="145" y="54" text-anchor="middle" font-size="5" font-family="JetBrains Mono, monospace" fill="#818cf8" opacity="0.3">COMPUTE + NAV</text>
+          <text x="210" y="54" text-anchor="middle" font-size="5" font-family="JetBrains Mono, monospace" fill="#818cf8" opacity="0.3">BATTERY</text>
+          <text x="305" y="18" text-anchor="middle" font-size="5" font-family="JetBrains Mono, monospace" fill="#818cf8" opacity="0.4">THRUST</text>
+          <text x="325" y="54" font-size="5" font-family="JetBrains Mono, monospace" fill="#818cf8" opacity="0.4">3 m/s</text>
+          <!-- Scale bar -->
+          <line x1="30" y1="120" x2="300" y2="120" stroke="#818cf8" stroke-width="0.5" opacity="0.3"/>
+          <text x="165" y="132" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#818cf8" opacity="0.4">60–100 cm</text>
+        </svg>
+        <p style="margin-bottom: 12px; font-size: 12px; color: var(--text-dim);">
+          Research, marine survey, habitat mapping. Deploy from a boat — it swims autonomous survey grids, maps bottom structure with sonar + stereo vision, classifies fish and habitat with onboard ML, returns to base. Whisker-inspired hydrodynamic sensors detect current and proximity. Silent flipper propulsion doesn't disturb marine life. Born from the Seahorse platform — same vision stack, same compute architecture, bigger body.
+        </p>
+        <div class="step-list">
+          <div class="step">
+            <div class="step-num" style="background: var(--purple-dim); color: var(--purple);">S</div>
+            <div class="step-text"><strong>Size:</strong> 60–100cm biomimetic sea lion body. Fusiform hull with articulated flippers</div>
+          </div>
+          <div class="step">
+            <div class="step-num" style="background: var(--purple-dim); color: var(--purple);">V</div>
+            <div class="step-text"><strong>Speed:</strong> ~3 m/s sustained (11 km/h). Flipper-driven — agile, maneuverable, silent. Burst to 5 m/s</div>
+          </div>
+          <div class="step">
+            <div class="step-num" style="background: var(--purple-dim); color: var(--purple);">D</div>
+            <div class="step-text"><strong>Drive:</strong> Rear flipper oscillation (main thrust). Front flippers for steering + braking. No propeller noise</div>
+          </div>
+          <div class="step">
+            —
+            <div class="step-text"><strong>Vision:</strong> 2x IMX296 global shutter + forward sonar (100m). 940nm NIR flood array. Dual-mode: sonar transit, camera observe</div>
+          </div>
+          <div class="step">
+            —
+            <div class="step-text"><strong>Compute:</strong> Jetson Orin Nano — ML stereo depth, sonar fusion, autonomous navigation, fish/habitat classification</div>
+          </div>
+          <div class="step">
+            —
+            <div class="step-text"><strong>Nav:</strong> Fully autonomous. INS/DVL + GPS surface fix. Pre-programmed survey routes. Return-to-base</div>
+          </div>
+          <div class="step">
+            <div class="step-num" style="background: var(--purple-dim); color: var(--purple);">B</div>
+            <div class="step-text"><strong>Battery:</strong> 6S 10Ah+. 4-8hr autonomous survey range. Depth-rated to 50m</div>
+          </div>
+        </div>
+        <!-- DISABLED <p style="margin-top: 8px; font-family: 'JetBrains Mono', monospace; font-size: 14px; color: var(--purple); font-weight: 600;">Est. ~$15,000–30,000</p> -->
+      </div>
+    </div>
+
+    <div class="info-card">
+      <h3>Shared Platform Components</h3>
+      <div class="grid-2" style="margin-top: 12px;">
+        <div class="sw-item">
+          <div class="sw-label" style="color: var(--accent);">Identical Across All Tiers</div>
+          <div class="sw-desc">L-plate geometry, spine channel diameter, joint interface, servo fin ray mount slot, eye socket design, head/tail module interface, TPU joint spec, fastener standard (316 SS M2.5).</div>
+        </div>
+        <div class="sw-item">
+          <div class="sw-label" style="color: var(--amber);">Varies By Tier</div>
+          <div class="sw-desc">Segment count, battery capacity (1S–6S+), fin ray count (4/8/12), tail complexity, thruster/jet type, NIR LED power (4–20 LEDs), camera sensor (IMX219 NoIR → IMX296 global shutter), compute (Pi Zero 2W → Pi 5 → Jetson → FPGA), navigation (tether → autonomous → INS/DVL).</div>
+        </div>
+        <div class="sw-item">
+          <div class="sw-label" style="color: var(--green);">Software — Fully Shared</div>
+          <div class="sw-desc">Same Pi image, same app, same OpenCV pipeline, same fin wave controller. Software auto-detects config (segment count, servo count) and adapts. One codebase.</div>
+        </div>
+        <div class="sw-item">
+          <div class="sw-label" style="color: var(--pink);">Upgrade Path</div>
+          <div class="sw-desc">Mini → Scout → Pro: buy more segments, fin rays, batteries. Same platform, same software. Scale your kit as your needs grow.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================ -->
+  <!-- TAB 2: HOW IT WORKS -->
+  <!-- ============================================ -->
+  <div class="panel" id="panel-howworks">
+    <div class="diagram">
+      <div class="diagram-grid">
+
+        <div class="row-label">VISION — Fisheye Stereo Eyes (Head Segment)</div>
+        <div class="row">
+          <div class="block camera" style="min-width: 180px;">
+            <div class="icon"></div>
+            <div class="label">LEFT EYE — IMX219 NoIR</div>
+            <div class="detail">8MP · CSI-2 · Fisheye 190°+<br>Dome viewport · No IR filter</div>
+          </div>
+          <div style="font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text-muted); text-align: center; padding: 6px 10px; border: 1px dashed var(--border); border-radius: 6px;">
+            ← baseline = head width →<br>
+            <span style="color: var(--accent); font-size: 9px;">190°+ fisheye FOV each</span><br>
+            <span style="font-size: 8px;">VR180 stereo · panoramic immersion</span>
+          </div>
+          <div class="block camera" style="min-width: 180px;">
+            <div class="icon"></div>
+            <div class="label">RIGHT EYE — IMX219 NoIR</div>
+            <div class="detail">8MP · CSI-2 · Fisheye 190°+<br>Dome viewport · No IR filter</div>
+          </div>
+        </div>
+
+        <div class="connector-down">▼ MIPI CSI-2 (dual)</div>
+
+        <div class="row-label">DUAL PIPELINE — Body Segment</div>
+        <div class="row">
+          <div class="block processor" style="min-width: 240px;">
+            <div class="icon"></div>
+            <div class="label">Raspberry Pi 5 — BCM2712</div>
+            <div class="detail">Dual CSI-2 · Dual pipeline fork</div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="block camera" style="min-width: 220px;">
+            <div class="icon"></div>
+            <div class="label">VR Pipeline</div>
+            <div class="detail">Fisheye → equirectangular<br>PiCam360 1/50× compression<br>VR180 stream → headset/phone</div>
+          </div>
+          <div class="block processor" style="min-width: 220px;">
+            <div class="icon"></div>
+            <div class="label">Depth Pipeline</div>
+            <div class="detail">Fisheye dewarp → stereo region<br>OpenCV disparity → depth map<br>Structure + fish detection</div>
+          </div>
+        </div>
+
+        <div class="connector-down">▼</div>
+
+        <div class="row-label">NAV + SENSORS — Body Segment</div>
+        <div class="row">
+          <div class="block nav" style="min-width: 140px;">
+            <div class="icon"></div>
+            <div class="label">IMU (9-DOF)</div>
+            <div class="detail">BNO085 / ICM-20948</div>
+          </div>
+          <div class="block nav" style="min-width: 140px;">
+            <div class="icon"></div>
+            <div class="label">Depth / Pressure</div>
+            <div class="detail">MS5837-30BA</div>
+          </div>
+          <div class="block nav" style="min-width: 140px;">
+            <div class="icon"></div>
+            <div class="label">LED + NIR Array</div>
+            <div class="detail">Visible LEDs + 940nm IR<br>Stealth Mode (fish invisible)</div>
+          </div>
+          <div class="block nav" style="min-width: 140px;">
+            <div class="icon"></div>
+            <div class="label">Water Temp</div>
+            <div class="detail">DS18B20 (fish behavior)</div>
+          </div>
+        </div>
+
+        <div class="connector-down">▼</div>
+
+        <div class="row-label">PROPULSION — Mid Segment</div>
+        <div class="row">
+          <div class="block prop" style="min-width: 200px;">
+            <div class="icon"></div>
+            <div class="label">Dorsal Fin Array</div>
+            <div class="detail">Servo-driven undulating fin rays<br>Silent propulsion · low turbidity</div>
+          </div>
+          <div class="block prop" style="min-width: 200px;">
+            <div class="icon"></div>
+            <div class="label">Pectoral Fins (×2)</div>
+            <div class="detail">Yaw + fine positioning<br>Micro servos, head segment</div>
+          </div>
+          <div class="block prop" style="min-width: 180px;">
+            <div class="icon"></div>
+            <div class="label">Buoyancy Engine</div>
+            <div class="detail">Syringe/bladder ballast<br>Salt ↔ fresh compensation</div>
+          </div>
+        </div>
+
+        <div class="connector-down">▼</div>
+
+        <div class="row-label">PREHENSILE TAIL — Tail Segment</div>
+        <div class="row">
+          <div class="block prop" style="min-width: 200px;">
+            <div class="icon"></div>
+            <div class="label">Tendon Curl Actuator</div>
+            <div class="detail">Single servo + dual cable<br>Curls tail to grip structure</div>
+          </div>
+          <div class="block nav" style="min-width: 180px;">
+            <div class="icon"></div>
+            <div class="label">Grip Surface</div>
+            <div class="detail">Ridged TPU inner pads<br>Last 5–6 segments</div>
+          </div>
+          <div class="block nav" style="min-width: 180px;">
+            <div class="icon"></div>
+            <div class="label">Contact Sensor</div>
+            <div class="detail">FSR on tail tip<br>Touch-triggered grip</div>
+          </div>
+        </div>
+
+        <div class="connector-down">▼</div>
+
+        <div class="row-label">ENERGY — Harvest + Storage</div>
+        <div class="row">
+          <div class="block power" style="min-width: 160px;">
+            <div class="icon"></div>
+            <div class="label">Battery</div>
+            <div class="detail">2S LiPo · 2200mAh+</div>
+          </div>
+          <div class="block power" style="min-width: 160px;">
+            <div class="icon"></div>
+            <div class="label">PDB + BEC</div>
+            <div class="detail">5V for Pi · 6V servo rail</div>
+          </div>
+          <div class="block power" style="min-width: 170px;">
+            <div class="icon"></div>
+            <div class="label">Solar Cells</div>
+            <div class="detail">Dorsal surface · 0.5–1W<br>Between fin rays</div>
+          </div>
+          <div class="block power" style="min-width: 170px;">
+            <div class="icon"></div>
+            <div class="label">Micro Turbine</div>
+            <div class="detail">Tail segment · 100–200mW<br>Current-powered</div>
+          </div>
+        </div>
+
+        <div class="connector-down">▼</div>
+
+        <div class="row-label">COMMS + TOPSIDE</div>
+        <div class="row">
+          <div class="block output" style="min-width: 180px;">
+            <div class="icon"></div>
+            <div class="label">Tether (MVP 1)</div>
+            <div class="detail">Thin cable · video + control<br>30–50m · spine channel routed</div>
+          </div>
+          <div class="block output" style="min-width: 200px;">
+            <div class="icon"></div>
+            <div class="label">VR Headset / Phone VR</div>
+            <div class="detail">PiCam360 viewer · VR180 immersive<br>Look around freely underwater</div>
+          </div>
+          <div class="block output" style="min-width: 200px;">
+            <div class="icon"></div>
+            <div class="label">Phone / Tablet App</div>
+            <div class="detail">Depth map overlay · structure marking<br>GPS waypoints · fish heatmap</div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="border-color: var(--accent);"></div>Vision</div>
+        <div class="legend-item"><div class="legend-dot" style="border-color: var(--green);"></div>Compute</div>
+        <div class="legend-item"><div class="legend-dot" style="border-color: var(--purple);"></div>Nav/Sensors</div>
+        <div class="legend-item"><div class="legend-dot" style="border-color: var(--blue);"></div>Propulsion</div>
+        <div class="legend-item"><div class="legend-dot" style="border-color: var(--pink);"></div>Power</div>
+        <div class="legend-item"><div class="legend-dot" style="border-color: var(--amber);"></div>Comms/Output</div>
+      </div>
+    </div>
+
+    <div class="info-card" style="border-left: 3px solid var(--amber);">
+      <h3>Vision Scales With Speed — Burst Mode</h3>
+      <p>This diagram shows the <span class="highlight">Mini/Scout/Pro</span> pipeline (0.1–1 m/s) — the primary operating mode for all tiers. Higher tiers add <span class="highlight">burst escape</span> capability. Speed isn't sustained — it's for repositioning and escape, then back to stealth patrol:</p>
+      <div class="grid-2" style="margin-top: 12px;">
+        <div class="sw-item">
+          <div class="sw-label" style="color: var(--green);">Patrol (all tiers) — Camera-First, Stealth</div>
+          <div class="sw-desc">IMX219 NoIR at 30fps. 940nm NIR stealth. Dual pipeline: VR180 + depth. Silent fin propulsion. Tail-anchored observation. This is where the seahorse spends 90%+ of its time — like the real animal.</div>
+        </div>
+        <div class="sw-item">
+          <div class="sw-label" style="color: var(--amber);">Burst Escape (Sprint) — Camera + Sonar, 5-10s</div>
+          <div class="sw-desc">Jet fires, 10 m/s for seconds. IMX296 global shutter at 120fps activates (rolling shutter = 330mm blur/frame at speed). Sonar for 50m obstacle detection. Dodge a boat, escape current, reposition 50m. Then back to stealth patrol.</div>
+        </div>
+        <div class="sw-item">
+          <div class="sw-label" style="color: var(--pink);">Long-Range Survey (Sea Lion) — Autonomous Grid Mapping</div>
+          <div class="sw-desc">Flipper-driven, silent propulsion. 3 m/s sustained over multi-hour survey grids. Sonar + stereo vision mapping. Onboard ML classifies fish and habitat. Autonomous waypoint navigation with return-to-base. Deploy and collect.</div>
+        </div>
+        <div class="sw-item">
+          <div class="sw-label" style="color: var(--purple);">Biomimetic: The Ambush Predator</div>
+          <div class="sw-desc">Seahorses have 90%+ strike success — highest in the ocean. They don't chase. They hover, wait, strike. Our ROV follows the same pattern: patient stealth observation with burst capability when needed. Speed is defensive, not offensive.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-card">
+      <h3>Undulating Dorsal Fin — Primary Thrust</h3>
+      <p>The seahorse's dorsal fin oscillates at up to 35Hz in nature. We replicate this with a series of <span class="highlight">servo-driven fin rays</span> running along the dorsal (top) ridge of the body. A sine wave propagates down the array — the frequency controls speed, amplitude controls power, and wave direction controls forward/reverse.</p>
+      <p>This is genuinely silent propulsion. Traditional thrusters create pressure waves that fish detect through their lateral line from meters away. An undulating fin mimics the movement of actual marine life and produces minimal turbulence. <span class="highlight-green">This is arguably the product's biggest competitive advantage over conventional ROVs.</span></p>
+    </div>
+
+    <div class="grid-2">
+      <div class="info-card">
+        <h3>Fin Ray Configuration</h3>
+        <div class="step-list">
+          <div class="step">
+            <div class="step-num">6-8</div>
+            <div class="step-text"><strong>Dorsal fin rays</strong> — spaced evenly along segments 4–20. Each driven by one micro servo (MG90S). Rays are rigid spars (3D printed or carbon rod) with flexible silicone/TPU membrane connecting them.</div>
+          </div>
+          <div class="step">
+            <div class="step-num">2</div>
+            <div class="step-text"><strong>Pectoral fins</strong> — one each side of the head segment. Handle yaw (turning) and fine positioning. Oscillating or flapping motion. Could also be simple micro thrusters for MVP if fin control is too complex.</div>
+          </div>
+          <div class="step">
+            <div class="step-num">1</div>
+            <div class="step-text"><strong>PCA9685 servo driver</strong> — 16 channel I2C PWM. Generates the phased sine wave across all dorsal servos simultaneously. Pi sends wave parameters, driver handles the PWM timing.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="info-card">
+        <h3>Wave Parameters</h3>
+        <div class="step-list">
+          <div class="step">
+            <div class="step-num" style="background: var(--green-dim); color: var(--green);">F</div>
+            <div class="step-text"><strong>Frequency (0.5–5 Hz)</strong> — controls swim speed. Low = cruise, high = burst. Higher than 5Hz is beyond servo capability.</div>
+          </div>
+          <div class="step">
+            <div class="step-num" style="background: var(--amber-dim); color: var(--amber);">A</div>
+            <div class="step-text"><strong>Amplitude (10°–45°)</strong> — controls thrust power. Small oscillations for hovering, large for pushing through current.</div>
+          </div>
+          <div class="step">
+            <div class="step-num" style="background: var(--pink-dim); color: var(--pink);">λ</div>
+            <div class="step-text"><strong>Wavelength (body segments)</strong> — typically 1–2 full waves across the fin array. Shorter wavelength = more agile, longer = more efficient.</div>
+          </div>
+          <div class="step">
+            <div class="step-num" style="background: var(--purple-dim); color: var(--purple);">D</div>
+            <div class="step-text"><strong>Direction</strong> — wave propagates head→tail = forward, tail→head = reverse. Asymmetric wave = turning assist.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-card">
+      <h3>Buoyancy Control</h3>
+      <p><span class="highlight">MVP 1:</span> Manual adjustable ballast weights. Velcro-mounted lead/steel weights on the underside. Swap weight amounts when switching salt ↔ fresh. Simple, reliable, no moving parts.</p>
+      <p><span class="highlight-amber">Future:</span> Active buoyancy engine. Small syringe pump in the mid segment — push water into a bladder to sink, push it out to rise. Automated depth hold. Auto-compensates for salt vs fresh density difference (~2.5% buoyancy shift).</p>
+    </div>
+
+    <div class="info-card">
+      <h3>Prehensile Tail — Zero-Power Station Keeping</h3>
+      <p>The seahorse's tail is its anchor. It wraps around coral, seaweed, or structure and holds position with zero energy expenditure. We replicate this with a <span class="highlight">tendon-driven curling mechanism</span> — one servo, two cables, and the segmented tail curls like the real thing.</p>
+      <p>This solves the biggest energy problem in patrol mode: holding position in current. Instead of burning battery fighting drift, the tail grips structure and the entire propulsion system shuts down. Combined with energy harvesting, the ROV can potentially run <span class="highlight-green">energy-positive in patrol mode</span> — harvesting more than it consumes.</p>
+    </div>
+
+    <div class="grid-2">
+      <div class="info-card">
+        <h3>Tail Mechanism</h3>
+        <div class="step-list">
+          <div class="step">
+            <div class="step-num">1</div>
+            <div class="step-text"><strong>Tendon cables</strong> — two braided Dyneema lines run through the tail spine channel on opposite sides. Curl cable on inner face, uncurl cable on outer face.</div>
+          </div>
+          <div class="step">
+            <div class="step-num">2</div>
+            <div class="step-text"><strong>Single servo</strong> — mounted at tail base (segment 20–21). Pulls one cable to curl, other to uncurl. Simple, lightweight, one failure point.</div>
+          </div>
+          <div class="step">
+            <div class="step-num">3</div>
+            <div class="step-text"><strong>Graduated stiffness</strong> — joints near tip are looser (fine grip), joints near base are stiffer (holding force). Matches biological seahorse mechanics.</div>
+          </div>
+          <div class="step">
+            <div class="step-num">4</div>
+            <div class="step-text"><strong>Grip pads</strong> — ridged TPU on inner face of last 5–6 segments. Micro-ribbed texture for wet grip on bark, rock, coral, pilings.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="info-card">
+        <h3>Behavior Loop</h3>
+        <div class="step-list">
+          <div class="step">
+            <div class="step-num" style="background: var(--blue-dim); color: var(--blue);">→</div>
+            <div class="step-text"><strong>Transit</strong> — Fins active (or thruster on Pro). Tail straight. Fast movement to target area.</div>
+          </div>
+          <div class="step">
+            <div class="step-num" style="background: var(--green-dim); color: var(--green);">~</div>
+            <div class="step-text"><strong>Approach</strong> — Fin-only, silent. Cameras scan for grip-worthy structure. Slow creep toward target.</div>
+          </div>
+          <div class="step">
+            —
+            <div class="step-text"><strong>Anchor</strong> — Tail tip contacts structure (FSR trigger). Servo curls tail around grip point. Fins stop. Zero propulsion power.</div>
+          </div>
+          <div class="step">
+            —
+            <div class="step-text"><strong>Patrol</strong> — Anchored observation. Low-power mode. Cameras at reduced frame rate. Harvesting solar + turbine energy. Logging fish activity.</div>
+          </div>
+          <div class="step">
+            —
+            <div class="step-text"><strong>Release</strong> — Command or auto-trigger. Servo uncurls tail. Fins kick in. Transit to next spot or return. <em>Fail-safe: power loss = slack tendon = auto-release + float to surface.</em></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================ -->
+  <!-- TAB 3: PARTS & COST -->
+  <!-- ============================================ -->
+  <div class="panel" id="panel-bom">
+
+    <div class="info-card" style="margin-bottom: 24px;">
+      <h3>MVP 1 — Validation BOM Strategy</h3>
+      <p>Phase 1 focuses on validating stereo underwater vision. Waterproofing is minimal — acrylic tube or dry bag enclosure. No custom PCB. Off-the-shelf components on a dev platform. Get it in the water fast, prove the cameras work, iterate from there.</p>
+    </div>
+
+    <div class="bom-section">
+      <h3>COMPUTE + VISION</h3>
+      <table class="bom-table">
+        <thead><tr><th>Component</th><th>Qty</th><th>Est.</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>
+              <div class="part-name">Raspberry Pi 5 (4GB)</div>
+              <div class="part-desc">Dual CSI-2, Cortex-A76 quad, native stereo camera support</div>
+            </td>
+            <td class="qty">1</td>
+            <td class="price">$60</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="part-name">RPi Camera Module v2 NoIR (IMX219)</div>
+              <div class="part-desc">8MP, no IR filter. Side-mounted in eye sockets with dome viewports. NoIR variant enables 940nm stealth vision.</div>
+            </td>
+            <td class="qty">2</td>
+            <td class="price">$50</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="part-name">Fisheye Lens Adapter (M12 mount, 190°+)</div>
+              <div class="part-desc">Wide-angle fisheye for VR180 panoramic capture. Replaces stock lens on IMX219 board.</div>
+            </td>
+            <td class="qty">2</td>
+            <td class="price">$15</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="part-name">CSI-2 Adapter Cable (22→15 pin)</div>
+              <div class="part-desc">Pi 5 uses 22-pin, camera modules are 15-pin</div>
+            </td>
+            <td class="qty">2</td>
+            <td class="price">$6</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="part-name">940nm IR LED Ring</div>
+              <div class="part-desc">4-8x 940nm LEDs per eye socket, surrounding dome viewport. Invisible to fish (vision cuts off ~800nm). 2-5m stealth illumination range. Based on iFO open-source fish observation project.</div>
+            </td>
+            <td class="qty">2</td>
+            <td class="price">$5</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="part-name">MicroSD Card (64GB, A2/U3)</div>
+              <div class="part-desc">Fast read for stereo capture + video logging</div>
+            </td>
+            <td class="qty">1</td>
+            <td class="price">$12</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="bom-section">
+      <h3>NAVIGATION SENSORS</h3>
+      <table class="bom-table">
+        <thead><tr><th>Component</th><th>Qty</th><th>Est.</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>
+              <div class="part-name">IMU — BNO085 or ICM-20948</div>
+              <div class="part-desc">9-DOF, orientation + heading. I2C. Critical for attitude underwater (no GPS)</div>
+            </td>
+            <td class="qty">1</td>
+            <td class="price">$20</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="part-name">Depth Sensor — MS5837-30BA</div>
+              <div class="part-desc">Pressure-based depth. I2C. Gel-filled, designed for ROVs. 0–30m range</div>
+            </td>
+            <td class="qty">1</td>
+            <td class="price">$25</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="part-name">Water Temp — DS18B20 (waterproof)</div>
+              <div class="part-desc">Stainless probe. Useful data for fish behavior. OneWire bus</div>
+            </td>
+            <td class="qty">1</td>
+            <td class="price">$4</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="bom-section">
+      <h3>PROPULSION (MVP 1 — Simplified)</h3>
+      <table class="bom-table">
+        <thead><tr><th>Component</th><th>Qty</th><th>Est.</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>
+              <div class="part-name">Micro Servos — MG90S or equivalent</div>
+              <div class="part-desc">Dorsal fin rays (6–8 servos), pectoral fins (2 servos). Metal gear, waterproofed with silicone or conformal coat</div>
+            </td>
+            <td class="qty">10</td>
+            <td class="price">$30</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="part-name">Servo Driver — PCA9685</div>
+              <div class="part-desc">16-channel PWM via I2C. Drives all fin servos from one bus</div>
+            </td>
+            <td class="qty">1</td>
+            <td class="price">$6</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="part-name">Fin Material — Silicone / TPU Sheet</div>
+              <div class="part-desc">Flexible membrane connecting fin rays. Cut to profile, glue to servo horns</div>
+            </td>
+            <td class="qty">1</td>
+            <td class="price">$10</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="bom-section">
+      <h3>PREHENSILE TAIL</h3>
+      <table class="bom-table">
+        <thead><tr><th>Component</th><th>Qty</th><th>Est.</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>
+              <div class="part-name">Tendon Curl Servo — MG90S</div>
+              <div class="part-desc">Single servo at tail base. Pulls dual braided cables through spine channel to curl/uncurl tail. Fail-safe: power off = slack = release.</div>
+            </td>
+            <td class="qty">1</td>
+            <td class="price">$3</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="part-name">Tendon Cable — Braided Dyneema/Spectra</div>
+              <div class="part-desc">0.5mm braided line. Two runs (curl + uncurl) through tail spine channel. High strength, near-zero stretch.</div>
+            </td>
+            <td class="qty">2m</td>
+            <td class="price">$4</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="part-name">Grip Pads — Ridged TPU</div>
+              <div class="part-desc">Textured inner surface on last 5–6 tail segments. Micro-ribbed for wet grip on wood, rock, coral.</div>
+            </td>
+            <td class="qty">1 set</td>
+            <td class="price">$3</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="part-name">Contact Sensor — FSR (Force Sensing Resistor)</div>
+              <div class="part-desc">Tail tip. Detects contact with structure to trigger grip tightening. Analog input to Pi GPIO.</div>
+            </td>
+            <td class="qty">1</td>
+            <td class="price">$3</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="bom-section">
+      <h3>ENERGY HARVESTING (Scout+ / Pro tier)</h3>
+      <table class="bom-table">
+        <thead><tr><th>Component</th><th>Qty</th><th>Est.</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>
+              <div class="part-name">Flexible Solar Cells — 5V 200mA panels</div>
+              <div class="part-desc">Thin-film flex cells on dorsal surface between fin rays. ~0.5–1W total in good sun at 1–2m depth. Wired to charge controller.</div>
+            </td>
+            <td class="qty">2–3</td>
+            <td class="price">$15</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="part-name">Micro Hydro Turbine — 20–30mm</div>
+              <div class="part-desc">Integrated in tail segment. Water funnels through tapered tail, spins turbine. ~100–200mW in 0.3+ m/s current. DC generator output.</div>
+            </td>
+            <td class="qty">1</td>
+            <td class="price">$12</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="part-name">MPPT Charge Controller (micro)</div>
+              <div class="part-desc">Manages solar + turbine input, trickle charges LiPo. BQ25570 or similar ultra-low-power harvester IC.</div>
+            </td>
+            <td class="qty">1</td>
+            <td class="price">$8</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="bom-section">
+      <h3>POWER + COMMS</h3>
+      <table class="bom-table">
+        <thead><tr><th>Component</th><th>Qty</th><th>Est.</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>
+              <div class="part-name">2S LiPo Battery (7.4V, 2200mAh)</div>
+              <div class="part-desc">Compact, good energy density for servos + Pi</div>
+            </td>
+            <td class="qty">1</td>
+            <td class="price">$18</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="part-name">BEC — 5V 3A + 6V Servo Rail</div>
+              <div class="part-desc">Dual output: 5V for Pi, 6V for servo rail</div>
+            </td>
+            <td class="qty">1</td>
+            <td class="price">$8</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="part-name">Tether Cable — Cat5e or USB3 (thin)</div>
+              <div class="part-desc">30–50m. Ethernet for video stream + control. Routes through spine channel. Neutral buoyancy preferred.</div>
+            </td>
+            <td class="qty">1</td>
+            <td class="price">$25</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="bom-section">
+      <h3>ENCLOSURE (MVP 1 — Quick & Dirty)</h3>
+      <table class="bom-table">
+        <thead><tr><th>Component</th><th>Qty</th><th>Est.</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>
+              <div class="part-name">Acrylic Tube — 90mm OD × 300mm</div>
+              <div class="part-desc">Clear tube, end caps with o-ring seals. Houses Pi + battery + sensors. BlueRobotics or similar.</div>
+            </td>
+            <td class="qty">1</td>
+            <td class="price">$40</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="part-name">Dome Viewports — Acrylic Hemisphere</div>
+              <div class="part-desc">Clear dome inserts for eye sockets. Houses fisheye lens FOV. O-ring sealed to head plate.</div>
+            </td>
+            <td class="qty">2</td>
+            <td class="price">$15</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="part-name">Cable Penetrators / Potted Bulkheads</div>
+              <div class="part-desc">Waterproof pass-throughs for camera ribbons, servo wires, tether. Epoxy-potted.</div>
+            </td>
+            <td class="qty">1 set</td>
+            <td class="price">$20</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="part-name">Ballast Weights (lead/steel)</div>
+              <div class="part-desc">Adjustable trim. Different amounts for salt vs fresh. Velcro-mount to tube.</div>
+            </td>
+            <td class="qty">1 set</td>
+            <td class="price">$10</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="bom-section">
+      <h3>MINERAL ARMOR — EMA Setup (one-time)</h3>
+      <table class="bom-table">
+        <thead><tr><th>Component</th><th>Qty</th><th>Est.</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>
+              <div class="part-name">DC Power Supply (6V, 5A adjustable)</div>
+              <div class="part-desc">Bench supply or dedicated unit. Constant voltage mode at 6V, current limited to 2 A/m².</div>
+            </td>
+            <td class="qty">1</td>
+            <td class="price">$50</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="part-name">Titanium Mesh Anode</div>
+              <div class="part-desc">Corrosion-resistant anode. MMO-coated titanium mesh. Reusable across all plate batches.</div>
+            </td>
+            <td class="qty">1</td>
+            <td class="price">$20</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="part-name">Conductive Spray (graphite/nickel)</div>
+              <div class="part-desc">Applied to PETG plate surfaces before EMA deposition. Creates cathode conductivity layer (~20μm).</div>
+            </td>
+            <td class="qty">1 can</td>
+            <td class="price">$15</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="part-name">Marine Salt Mix + CaCl₂ + NaHCO₃</div>
+              <div class="part-desc">Electrolyte components. Marine salt for base ions, calcium chloride for aragonite, sodium bicarbonate for pH buffer.</div>
+            </td>
+            <td class="qty">1 kit</td>
+            <td class="price">$26</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="part-name">Soaking Tank + Misc (clips, wiring)</div>
+              <div class="part-desc">Plastic tank large enough for plate batches. Alligator clips, wire, thermometer.</div>
+            </td>
+            <td class="qty">1 set</td>
+            <td class="price">$20</td>
+          </tr>
+          <tr class="total-row">
+            <td><div class="part-name" style="color: #93c5fd;">EMA SETUP TOTAL (one-time)</div><div class="part-desc">Per-plate mineral cost is effectively $0 (just electricity + soak time)</div></td>
+            <td></td>
+            <td class="price">~$131</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="bom-section">
+      <table class="bom-table">
+        <tbody>
+          <tr class="total-row">
+            <td><div class="part-name" style="color: var(--accent);">ESTIMATED TOTAL — MVP 1 (core + NIR)</div></td>
+            <td></td>
+            <td class="price" style="font-size: 18px;">~$362</td>
+          </tr>
+          <tr class="total-row">
+            <td><div class="part-name" style="color: var(--text-dim);">With energy harvesting (Scout+ tier)</div></td>
+            <td></td>
+            <td class="price" style="color: var(--text-dim);">~$397</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="bom-section">
+      <h3>SPRINT TIER — Key Upgrades <!-- (est. $2,000–3,000) DISABLED --></h3>
+      <table class="bom-table">
+        <thead><tr><th>Component</th><th>Qty</th><th>Est.</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>
+              <div class="part-name">Jetson Orin Nano (8GB)</div>
+              <div class="part-desc">GPU-accelerated ML stereo depth + sonar fusion at 120fps. Replaces Pi 5.</div>
+            </td>
+            <td class="qty">1</td>
+            <td class="price">$250</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="part-name">IMX296 Global Shutter Camera</div>
+              <div class="part-desc">1.6MP, 60fps native (120fps binned). No rolling shutter distortion at 10 m/s. Pi-compatible CSI-2.</div>
+            </td>
+            <td class="qty">2</td>
+            <td class="price">$100</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="part-name">Forward-Looking Sonar</div>
+              <div class="part-desc">Ping360 or similar. Obstacle detection at 20-50m. Camera useless in turbid water at speed.</div>
+            </td>
+            <td class="qty">1</td>
+            <td class="price">$300</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="part-name">24mm Water Jet Drive</div>
+              <div class="part-desc">Compact jet unit. Reversible. 10 m/s max. Fins lock/retract at speed.</div>
+            </td>
+            <td class="qty">1</td>
+            <td class="price">$80</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="part-name">INS/DVL Navigation Module</div>
+              <div class="part-desc">Inertial + Doppler velocity log. GPS-denied underwater navigation. Autonomous waypoints.</div>
+            </td>
+            <td class="qty">1</td>
+            <td class="price">$400</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="part-name">Rigid Hydrodynamic Fairing</div>
+              <div class="part-desc">Carbon fiber/fiberglass shell over seahorse segments. Faired flush dome viewport. Smooth profile for speed.</div>
+            </td>
+            <td class="qty">1</td>
+            <td class="price">$200</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="part-name">940nm NIR Flood + Spot Array</div>
+              <div class="part-desc">High-power NIR for observation during deceleration phase. Extended range.</div>
+            </td>
+            <td class="qty">1</td>
+            <td class="price">$15</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="bom-section">
+      <h3>SEA LION TIER — Key Components <!-- (est. $15,000–30,000) DISABLED --></h3>
+      <table class="bom-table">
+        <thead><tr><th>Component</th><th>Qty</th><th>Est.</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>
+              <div class="part-name">FPGA + Jetson Embedded Compute</div>
+              <div class="part-desc">Hardened for extreme environment. Real-time sonar processing. Same software stack heritage as Seahorse family.</div>
+            </td>
+            <td class="qty">1</td>
+            <td class="price">$800</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="part-name">Forward-Looking Active Sonar Array</div>
+              <div class="part-desc">100m+ range. Primary navigation + terrain mapping. Multi-beam for autonomous survey grid.</div>
+            </td>
+            <td class="qty">1</td>
+            <td class="price">$2,000</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="part-name">Articulated Flipper Drive (x4)</div>
+              <div class="part-desc">Servo-actuated biomimetic flippers. Rear pair for thrust, front pair for steering/braking. Silent propulsion.</div>
+            </td>
+            <td class="qty">1</td>
+            <td class="price">$1,500</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="part-name">6S 10Ah+ Battery Pack</div>
+              <div class="part-desc">High-capacity for multi-hour autonomous survey. Depth-rated enclosure. 4-8hr endurance at survey speed.</div>
+            </td>
+            <td class="qty">1</td>
+            <td class="price">$3,000</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="part-name">INS/DVL + GPS Surface Fix</div>
+              <div class="part-desc">Inertial navigation + Doppler velocity log. GPS fix on surface intervals. Autonomous waypoint survey grids.</div>
+            </td>
+            <td class="qty">1</td>
+            <td class="price">$2,500</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="part-name">IMX296 Global Shutter Stereo + NIR Array</div>
+              <div class="part-desc">Continuous stereo mapping during survey. 940nm NIR flood for low-light/depth observation. Fish + habitat classification.</div>
+            </td>
+            <td class="qty">1</td>
+            <td class="price">$50</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="part-name">Sea Lion Fusiform Hull (60-100cm)</div>
+              <div class="part-desc">Carbon fiber pressure hull. Biomimetic sea lion form. Articulated flipper mounts. Depth-rated to 50m.</div>
+            </td>
+            <td class="qty">1</td>
+            <td class="price">$2,000</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ============================================ -->
+  <!-- TAB 6: ARCHITECTURE -->
+  <!-- ============================================ -->
+  <div class="panel" id="panel-arch">
+
+    <div class="info-card">
+      <h3>Why This Stack?</h3>
+      <p>The <span class="highlight">Raspberry Pi 5</span> gives us dual CSI-2 for synchronized stereo capture, enough compute for real-time depth mapping and VR streaming, and a full Linux stack for rapid iteration. No custom PCB needed for validation.</p>
+      <p><span class="highlight">Side-mounted fisheye cameras mimic real seahorse eye placement.</span> Each eye sits in a socket on the side of the head with a dome viewport housing a 190°+ fisheye lens. The wide FOV captures a VR180 stereo panorama — the user puts on a headset and is underwater, looking around freely through the seahorse's eyes. Meanwhile, the depth pipeline dewarps the central stereo region and computes disparity maps for structure identification. Dual pipeline: <span class="highlight-green">immersive VR experience</span> + <span class="highlight-green">computed depth data</span>. Based on <a href="https://www.picam360.com/projects/picam360_rov" style="color: var(--accent);" target="_blank">PiCam360's VR streaming</a> approach with 1/50× bandwidth compression.</p>
+      <p>The <span class="highlight">tether-first approach</span> eliminates the hardest underwater problem — wireless comms. RF dies in water, acoustic is slow, optical is line-of-sight. A thin cable gives us full-bandwidth video + bidirectional control with zero latency. The tether runs through the spine channel, protected by the segmented body.</p>
+      <p><span class="highlight">Undulating fin propulsion</span> is silent and low-turbidity. Fish detect traditional thrusters through their lateral line organ from meters away. A wave-driven fin mimics natural fish movement and won't spook your targets.</p>
+    </div>
+
+    <div class="info-card">
+      <h3>Software Stack</h3>
+      <div class="grid-2" style="margin-top: 12px;">
+        <div class="sw-item">
+          <div class="sw-label" style="color: var(--green);">libcamera + picamera2</div>
+          <div class="sw-desc">Synchronized dual fisheye capture. Hardware ISP debayer. Underwater color correction (red channel boost).</div>
+        </div>
+        <div class="sw-item">
+          <div class="sw-label" style="color: var(--accent);">PiCam360 VR Server</div>
+          <div class="sw-desc">Fisheye → equirectangular. Proprietary 1/50× compression (vs raw VR180). Live stream to headset/phone viewer apps. Open source.</div>
+        </div>
+        <div class="sw-item">
+          <div class="sw-label" style="color: var(--green);">Fisheye Dewarp + OpenCV Stereo</div>
+          <div class="sw-desc">Undistort central stereo region from fisheye frames. SGBM disparity → depth map. ~15-30fps at 640×480. Runs parallel to VR pipeline.</div>
+        </div>
+        <div class="sw-item">
+          <div class="sw-label" style="color: var(--green);">Fisheye Stereo Calibration</div>
+          <div class="sw-desc">Underwater calibration with fisheye distortion model. Must account for: (1) refraction through dome viewports + water, (2) fisheye lens distortion (equidistant/equisolid model), (3) convergent side-mounted geometry.</div>
+        </div>
+        <div class="sw-item">
+          <div class="sw-label" style="color: var(--green);">Depth Map → Structure Map</div>
+          <div class="sw-desc">Convert disparity to bottom contour. Identify structure types: rock, wood, vegetation, drop-offs.</div>
+        </div>
+        <div class="sw-item">
+          <div class="sw-label" style="color: var(--amber);">Fin Wave Generator</div>
+          <div class="sw-desc">Sine wave propagation across servo array. Frequency = speed, amplitude = power, direction = steering.</div>
+        </div>
+        <div class="sw-item">
+          <div class="sw-label" style="color: var(--amber);">Tether Comms Protocol</div>
+          <div class="sw-desc">VR stream + depth data upstream, joystick commands downstream. PiCam360 compression keeps bandwidth under 1.5 MBps.</div>
+        </div>
+        <div class="sw-item">
+          <div class="sw-label" style="color: var(--pink);">NIR Stealth Mode (940nm)</div>
+          <div class="sw-desc">Single toggle in app: "Stealth Mode". Switches from visible LEDs to 940nm IR array. Same camera pipeline (NoIR sensor passes 940nm). VR view shows grayscale NIR — like underwater night vision goggles. Fish can't see 940nm (vision cuts off ~800nm). Unbiased behavior observation.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-card">
+      <h3>Burst Mode Vision Pipeline (Sprint / Sea Lion)</h3>
+      <div class="grid-2" style="margin-top: 12px;">
+        <div class="sw-item">
+          <div class="sw-label" style="color: var(--amber);">Sprint — Burst Escape Pipeline (5-10s)</div>
+          <div class="sw-desc">During patrol: standard IMX219 NoIR + Pi 5 pipeline. When jet fires for burst escape: switches to IMX296 global shutter at 120fps on Jetson Orin Nano + forward sonar (50m obstacle avoidance). Burst lasts seconds — dodge, reposition, then back to stealth patrol pipeline. Two modes, one vehicle.</div>
+        </div>
+        <div class="sw-item">
+          <div class="sw-label" style="color: var(--purple);">Sea Lion — Autonomous Survey Grid</div>
+          <div class="sw-desc">Continuous dual-mode: sonar forward-look (100m) + stereo camera mapping running simultaneously on Jetson Orin Nano. INS/DVL autonomous waypoint navigation with GPS surface fix. Onboard ML classifies fish species, habitat type, bottom composition. Flipper propulsion — silent, no turbulence artifacts in sonar returns. Multi-hour survey endurance.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-card">
+      <h3>Underwater Vision Challenges</h3>
+      <div class="grid-3" style="margin-top: 12px;">
+        <div class="sw-item">
+          <div class="sw-label" style="color: var(--pink);">Refraction</div>
+          <div class="sw-desc">Light bends at the dome viewport/water interface. Dome shape reduces refraction distortion vs flat ports. Stereo calibration must be done in-water with fisheye distortion model.</div>
+        </div>
+        <div class="sw-item">
+          <div class="sw-label" style="color: var(--pink);">Color Absorption</div>
+          <div class="sw-desc">Red drops off fast underwater. Need white-balance correction. Visible LEDs help at depth. In NIR stealth mode, 940nm illumination provides consistent monochrome image regardless of depth color shift.</div>
+        </div>
+        <div class="sw-item">
+          <div class="sw-label" style="color: var(--pink);">Particulate Scatter</div>
+          <div class="sw-desc">Sediment and plankton create noise in stereo matching. May need confidence filtering on depth map.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-card">
+      <h3>Dual Water Design Considerations</h3>
+      <p><span class="highlight-green">Freshwater:</span> Lower density (~1.0 g/cm³). ROV will be less buoyant — may need less ballast weight. No corrosion concern on most materials. Better visibility in lakes, worse in rivers with sediment.</p>
+      <p><span class="highlight-amber">Saltwater:</span> Higher density (~1.025 g/cm³). More buoyant — add ballast to compensate. Corrosion on anything non-marine-grade. Use 316 SS or titanium fasteners, conformal coat all electronics, rinse after every use. Better visibility nearshore in calm conditions.</p>
+      <p><span class="highlight">Ballast strategy:</span> Adjustable ballast weights with Velcro mount for MVP 1. Swap weights when switching between salt and fresh. Future: active buoyancy engine (syringe pump) auto-compensates.</p>
+    </div>
+  </div>
+
+  <!-- ============================================ -->
+  <!-- TAB 4: DESIGN -->
+  <!-- ============================================ -->
+  <div class="panel" id="panel-design">
+
+    <div class="info-card">
+      <h3>Biomimetic Armor — Seahorse Plate Structure</h3>
+      <p>Inspired by <span class="highlight">McKittrick & Meyers' research at UC San Diego</span>. The seahorse tail uses 36 square segments, each made of 4 L-shaped interlocking plates. The structure compresses to ~50% before permanent damage, protecting the spine. We apply the same principles to create a modular, impact-resistant, field-replaceable enclosure for the ROV electronics.</p>
+      <p style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">Ref: <a href="https://today.ucsd.edu/story/seahorses_armor_gives_engineers_insight_into_robotics_designs" style="color: var(--accent);" target="_blank">UCSD — Seahorse Armor Research</a> · Acta Biomaterialia, 2013</p>
+    </div>
+
+    <div class="info-card">
+      <h3>Bio → ROV Mapping</h3>
+      <div class="grid-2" style="margin-top: 12px;">
+        <div class="sw-item">
+          <div class="sw-label" style="color: var(--accent);">36 Segments → Modular Shell</div>
+          <div class="sw-desc">Tapering segments from head (cameras) to tail. Each independently replaceable. Corroded saltwater plate? Pop and swap.</div>
+        </div>
+        <div class="sw-item">
+          <div class="sw-label" style="color: var(--accent);">4 L-Plates → Quad-Panel Segments</div>
+          <div class="sw-desc">Each segment = 4 interlocking panels around a central spine channel. Snap together, no fasteners on outer shell.</div>
+        </div>
+        <div class="sw-item">
+          <div class="sw-label" style="color: var(--accent);">Seahorse Eyes → Fisheye VR Cameras + NIR</div>
+          <div class="sw-desc">Cameras sit in eye sockets on the sides of the head — exactly like a real seahorse. Dome viewports house 190°+ fisheye lenses (IMX219 NoIR — no IR filter). 940nm IR LED ring surrounds each dome for stealth illumination — fish can't see 940nm. Dual pipeline: immersive VR stream + computed depth maps. "Stealth Mode" toggle in app switches visible → NIR (grayscale night-vision view in headset).</div>
+        </div>
+        <div class="sw-item">
+          <div class="sw-label" style="color: var(--accent);">Gliding Joints → Impact Flex</div>
+          <div class="sw-desc">Plates slide on impact — survives being tossed into water from shore, bumping into rocks, fish strikes. O-ring seals maintain waterproofing under compression.</div>
+        </div>
+        <div class="sw-item">
+          <div class="sw-label" style="color: var(--accent);">Vertebral Column → Wire Spine</div>
+          <div class="sw-desc">Central sealed tube through all segments. Carries flex cables, power, and the tether. Waterproof core.</div>
+        </div>
+        <div class="sw-item">
+          <div class="sw-label" style="color: var(--accent);">Hard Ridges / Soft Grooves → Dual Material</div>
+          <div class="sw-desc">ASA/PETG ridges for impact and UV resistance. TPU grooves and joints for flex and waterproof sealing.</div>
+        </div>
+        <div class="sw-item">
+          <div class="sw-label" style="color: var(--accent);">Dorsal Fin Ridge → Propulsion Spine</div>
+          <div class="sw-desc">Fin ray servos mount along the dorsal ridge. Fin membrane stretches between rays, forming a continuous undulating surface.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-card">
+      <h3>Electronics Placement by Zone</h3>
+      <div class="step-list">
+        <div class="step">
+          <div class="step-num" style="background: var(--accent-dim); color: var(--accent);">H</div>
+          <div class="step-text"><strong>Head (Seg 1–3)</strong> — Side-mounted fisheye stereo cameras in eye sockets, like real seahorse eyes. Each eye has a dome viewport housing a 190°+ fisheye lens (IMX219 NoIR). 940nm IR LED ring surrounds each dome — stealth illumination invisible to fish. Pectoral fin servos. Widest segment — baseline = head width. VR180 stereo + NIR stealth mode.</div>
+        </div>
+        <div class="step">
+          <div class="step-num" style="background: var(--green-dim); color: var(--green);">B</div>
+          <div class="step-text"><strong>Body (Seg 4–10)</strong> — Main PCB: Pi 5 (future: CM5 carrier), IMU, depth sensor, servo driver. This is the sealed rigid core — minimum flex, maximum protection. Tether breakout here.</div>
+        </div>
+        <div class="step">
+          <div class="step-num" style="background: var(--amber-dim); color: var(--amber);">M</div>
+          <div class="step-text"><strong>Mid (Seg 11–20)</strong> — Battery, BEC, ballast weights / buoyancy engine. Weight centered for neutral trim. Dorsal fin ray servos mount along this zone. Most of the propulsion happens here.</div>
+        </div>
+        <div class="step">
+          <div class="step-num" style="background: var(--pink-dim); color: var(--pink);">T</div>
+          <div class="step-text"><strong>Tail (Seg 21–30)</strong> — Prehensile gripping tail. Tendon curl servo at base, braided Dyneema cables run through spine. Ridged TPU grip pads on inner surface of last 5–6 segments. FSR contact sensor at tip. Micro hydro turbine in final segments (water funnels through tapered tail). Tether exit point. Fail-safe: power loss = slack tendon = auto-release + positive buoyancy float to surface.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-card">
+      <h3>Material Selection — Dual Water Rated</h3>
+      <div class="grid-2" style="margin-top: 12px;">
+        <div class="sw-item">
+          <div class="sw-label" style="color: var(--green);">Rigid Plates — ASA</div>
+          <div class="sw-desc">UV resistant, saltwater tolerant, good impact strength. Better than PLA/PETG for marine use. Print at 0.2mm.</div>
+        </div>
+        <div class="sw-item">
+          <div class="sw-label" style="color: var(--green);">Flex Joints — TPU 95A</div>
+          <div class="sw-desc">Living hinges between segments. Waterproof gasket properties. Excellent fatigue resistance for repeated flex.</div>
+        </div>
+        <div class="sw-item">
+          <div class="sw-label" style="color: var(--green);">Fasteners — 316 Stainless Steel</div>
+          <div class="sw-desc">Marine grade. All internal fasteners, o-ring screws for sealed compartments. Titanium for premium build.</div>
+        </div>
+        <div class="sw-item">
+          <div class="sw-label" style="color: var(--green);">Fin Membrane — Silicone Sheet</div>
+          <div class="sw-desc">Flexible, waterproof, UV resistant. Bonds to ASA fin rays with silicone adhesive. 0.5–1mm thickness.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-card" style="border-left: 3px solid #93c5fd;">
+      <h3>Electrochemical Mineral Armor — Biorock-Inspired</h3>
+      <p>Low-voltage DC current through conductive-coated PETG plates in mineral electrolyte deposits <span class="highlight">aragonite/brucite ceramic armor</span> — the same mineral that builds coral reefs. This transforms the body from bare plastic to a bio-composite: tough PETG core + hard mineral shell, mimicking actual seahorse bony armor.</p>
+      <div class="grid-2" style="margin-top: 12px;">
+        <div class="sw-item">
+          <div class="sw-label" style="color: #93c5fd;">EMA Process</div>
+          <div class="sw-desc">Conductive-coated PETG plates act as cathode in mineral electrolyte. 6V DC at 2 A/m² deposits aragonite (CaCO₃) / brucite (Mg(OH)₂) ceramic crust. 48–168hr soak = 0.5–2.5mm mineral shell.</div>
+        </div>
+        <div class="sw-item">
+          <div class="sw-label" style="color: #93c5fd;">Impact Armor</div>
+          <div class="sw-desc">Mineral crust (Mohs 3.5–4) absorbs and distributes impact force. PETG core holds structural integrity. Compression-resistant composite — bumping rocks, structure, or shore launch.</div>
+        </div>
+        <div class="sw-item">
+          <div class="sw-label" style="color: #93c5fd;">Integrated Ballast</div>
+          <div class="sw-desc">Mineral density 2.9 g/cm³. Thicker crust for saltwater, thinner for freshwater. Same plates, different soak time — replaces external ballast weights.</div>
+        </div>
+        <div class="sw-item">
+          <div class="sw-label" style="color: #93c5fd;">Sacrificial + Self-Healing</div>
+          <div class="sw-desc">Cracked or chipped mineral re-grows by re-soaking damaged plates. No stripping, no repainting. Field repair with a portable tank.</div>
+        </div>
+        <div class="sw-item">
+          <div class="sw-label" style="color: #93c5fd;">Acoustic Dampening</div>
+          <div class="sw-desc">Dense mineral surface reduces plastic resonance — quieter near fish. Complements the silent fin propulsion stealth approach.</div>
+        </div>
+        <div class="sw-item">
+          <div class="sw-label" style="color: #93c5fd;">Natural Camouflage</div>
+          <div class="sw-desc">Mineral texture + optional biofilm top coat = natural appearance underwater. The seahorse looks like a piece of reef structure, not a plastic gadget.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-card">
+      <h3>Form Factor Advantage — Fishing Stealth</h3>
+      <p>The seahorse shape isn't cosmetic — it's functional camouflage. <span class="highlight">Side-mounted eyes are the key detail.</span> Fish have evolved to recognize eye placement as friend-or-foe. Forward-facing eyes (cats, sharks, eagles) signal predator. Side-facing eyes (most fish, seahorses, herbivores) signal non-threat. By placing cameras on the sides of the head like a real seahorse, the ROV registers as fauna, not hunter. It gets closer to fish without triggering flight response — exactly what you need for a scouting tool.</p>
+      <p>The compact profile also means no protruding motor arms to snag on weeds, branches, or fishing line — common hazards in the exact structures where fish hold. The dome viewports for the fisheye lenses sit flush in the curved eye sockets — smooth hydrodynamic profile with minimal drag.</p>
+    </div>
+
+    <div style="margin-top: 16px;"><a href="body-reference.html" style="color: var(--accent); font-size: 12px; font-family: 'JetBrains Mono', monospace; text-decoration: none; border: 1px solid rgba(34,211,238,0.3); padding: 8px 16px; border-radius: 6px; transition: all 0.2s; display: inline-block;">SVG Reference Diagrams — Body & Propulsion →</a></div>
+  </div>
+
+  <!-- ============================================ -->
+  <!-- TAB 5: ENERGY & ENDURANCE -->
+  <!-- ============================================ -->
+  <div class="panel" id="panel-energy">
+
+    <div class="info-card">
+      <h3>The Endurance Equation</h3>
+      <p>The combination of <span class="highlight">prehensile tail anchoring</span>, <span class="highlight-green">solar harvesting</span>, and <span class="highlight-amber">water turbine generation</span> fundamentally changes what this device is. It's not an ROV you use for 20 minutes. It's an autonomous underwater observation platform that can run for hours — potentially all day in the right conditions.</p>
+      <p>The key insight: <span class="highlight">anchored patrol mode draws dramatically less power than swimming.</span> Propulsion is 60-70% of total energy budget. Eliminate it and you extend runtime 3-4x from battery alone. Add harvesting on top and the math gets very interesting.</p>
+    </div>
+
+    <div class="grid-2">
+      <div class="info-card">
+        <h3>Power Budget — By Mode</h3>
+        <div class="step-list">
+          <div class="step">
+            —
+            <div class="step-text"><strong>Transit (thruster — Pro only):</strong> ~15-20W total. Pi at full load (7W), thruster (8-12W), sensors (1W). Highest draw. Battery-only. ~45min runtime on 2200mAh.</div>
+          </div>
+          <div class="step">
+            —
+            <div class="step-text"><strong>Swimming (fin array):</strong> ~10-12W total. Pi at full load (7W), 8 servos oscillating (3-5W), sensors (1W). ~1-1.5hr runtime on 2200mAh.</div>
+          </div>
+          <div class="step">
+            —
+            <div class="step-text"><strong>Anchored patrol:</strong> ~2-3W total. Pi in low-power duty cycle (wake every 5s for frame capture: avg 1.5W), sensors (0.5W), tail servo holding (0.2W). ~5-7hr runtime on battery alone.</div>
+          </div>
+          <div class="step">
+            —
+            <div class="step-text"><strong>Anchored patrol + harvesting:</strong> ~2-3W draw minus 0.5-1.2W harvest = <strong>net 1-2W</strong>. Runtime extends to <strong>8-12+ hours</strong>. In ideal conditions (sunny, shallow, good current), near energy-neutral.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="info-card">
+        <h3>Harvesting Sources</h3>
+        <div class="step-list">
+          <div class="step">
+            —
+            <div class="step-text"><strong>Solar — 0.5-1W:</strong> Thin-film flex cells on dorsal surface between fin rays. At 1-2m depth in clear water, 40-60% of surface irradiance reaches the panels. Useless at night, murky water, or below 3m. But in the common case (shallow, daytime, clear lake) it's meaningful.</div>
+          </div>
+          <div class="step">
+            <div class="step-num" style="background: var(--blue-dim); color: var(--blue);">—</div>
+            <div class="step-text"><strong>Water turbine — 100-200mW:</strong> Micro turbine in tail segments. Water funnels through tapered tail, spins generator. Works in any current >0.2 m/s. Best in rivers. When anchored in current, tail simultaneously grips structure AND funnels water through the turbine. Dual function.</div>
+          </div>
+          <div class="step">
+            <div class="step-num" style="background: var(--purple-dim); color: var(--purple);">—</div>
+            <div class="step-text"><strong>MPPT controller — BQ25570:</strong> Ultra-low-power harvesting IC. Manages both solar and turbine inputs. Trickle charges LiPo during patrol. Prevents overcharge. Auto-switches between sources based on availability.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-card">
+      <h3>All-Day Patrol Scenario</h3>
+      <p>6:00 AM — Deploy seahorse at a channel swing on a river. Thruster transit to submerged log jam 40m upstream. Tail anchors to a branch on the current-facing side.</p>
+      <p>6:05 AM–12:00 PM — Anchored patrol mode. Cameras at low frame rate duty cycle. Solar charging from morning sun. Turbine harvesting from river current. Logging water temp, depth, and video frames. When fish activity detected, switches to full-rate video and flags timestamp.</p>
+      <p>12:00 PM — Retrieve. You have 6 hours of data: fish activity heatmap (most active 7:15–8:30 AM), water temp curve (peaked at 18.2°C at 10 AM), and video clips of every fish that passed the structure. You now know exactly when and where to fish tomorrow.</p>
+      <p style="color: var(--accent); margin-top: 8px;"><strong>No fish finder on the market provides this dataset.</strong></p>
+    </div>
+  </div>
+
+  <!-- ============================================ -->
+  <!-- TAB 7: ROADMAP -->
+  <!-- ============================================ -->
+  <div class="panel" id="panel-roadmap">
+
+    <div class="info-card" style="border-left: 3px solid var(--accent);">
+      <h3>Phase 1 — Fisheye Stereo Vision + VR Streaming + NIR</h3>
+      <p style="color: var(--accent); font-size: 12px; font-family: 'JetBrains Mono', monospace; margin-bottom: 8px;">WE ARE HERE</p>
+      <div class="step-list">
+        <div class="step">
+          <div class="step-num">01</div>
+          <div class="step-text"><strong>Bench test</strong> — Pi 5 + two IMX219 NoIR with fisheye lens adapters + 940nm LED rings. Fisheye stereo calibration in air. Verify synchronized capture. Test PiCam360 VR streaming to phone. Validate NIR stealth mode toggle (visible → 940nm).</div>
+        </div>
+        <div class="step">
+          <div class="step-num">02</div>
+          <div class="step-text"><strong>Dual pipeline validation</strong> — Run VR stream (PiCam360) and depth pipeline (fisheye dewarp + OpenCV SGBM) simultaneously. Verify Pi 5 can handle both at acceptable framerates.</div>
+        </div>
+        <div class="step">
+          <div class="step-num">03</div>
+          <div class="step-text"><strong>Underwater calibration</strong> — Seal cameras with dome viewports in dry bag enclosure. Fisheye stereo calibration in water (refraction through dome). Validate depth accuracy at 0.5–5m. Test VR180 stream quality underwater.</div>
+        </div>
+        <div class="step">
+          <div class="step-num">04</div>
+          <div class="step-text"><strong>Pool test</strong> — Static placement in a pool. VR headset view — can you look around and see structure? Depth map overlay on phone — does it identify bottom features? Test color correction and LED illumination.</div>
+        </div>
+        <div class="step">
+          <div class="step-num">05</div>
+          <div class="step-text"><strong>Open water test</strong> — Lake or calm shore. Tethered. VR experience in real conditions — particulate, current, variable light. Validate both pipelines work under field conditions.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-card" style="border-left: 3px solid var(--green);">
+      <h3>Phase 2 — Propulsion + Tail Validation</h3>
+      <div class="step-list">
+        <div class="step">
+          <div class="step-num">05</div>
+          <div class="step-text"><strong>Fin array bench test</strong> — 6-8 servos on a rail. Validate sine wave propagation, measure thrust in a water tank. Tune frequency/amplitude/wavelength.</div>
+        </div>
+        <div class="step">
+          <div class="step-num">06</div>
+          <div class="step-text"><strong>Prehensile tail test</strong> — Tendon-driven curl mechanism on a test rig. Validate grip force on wood, rock, and rope. Test fail-safe release (power off = uncurl). Test FSR contact detection.</div>
+        </div>
+        <div class="step">
+          <div class="step-num">07</div>
+          <div class="step-text"><strong>Integrate vision + propulsion + tail</strong> — Cameras + fin array + tail in acrylic tube. First self-propelled underwater run. Anchor to submerged structure. Tethered control from phone/laptop.</div>
+        </div>
+        <div class="step">
+          <div class="step-num">08</div>
+          <div class="step-text"><strong>Buoyancy tuning</strong> — Test ballast in fresh and salt water. Establish weight profiles for each. Validate neutral trim and positive-buoyancy failsafe (float on power loss).</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-card" style="border-left: 3px solid var(--amber);">
+      <h3>Phase 3 — Seahorse Body + Energy Harvesting</h3>
+      <div class="step-list">
+        <div class="step">
+          <div class="step-num">09</div>
+          <div class="step-text"><strong>3D print segmented body</strong> — ASA plates + TPU joints. Test fit electronics from Phase 2. Validate flex/impact properties. Drop test and compression test.</div>
+        </div>
+        <div class="step">
+          <div class="step-num">10</div>
+          <div class="step-text"><strong>Waterproof integration</strong> — Seal spine channel, eye socket viewports, tether penetrator. Test at 1m, 5m, 10m depth hold.</div>
+        </div>
+        <div class="step">
+          <div class="step-num">11</div>
+          <div class="step-text"><strong>Dome viewport sealing</strong> — Acrylic dome inserts in eye sockets. O-ring seal testing. Validate fisheye FOV isn't clipped by socket geometry. Pressure test dome-to-plate seal at 10m.</div>
+        </div>
+        <div class="step">
+          <div class="step-num">12</div>
+          <div class="step-text"><strong>Solar + turbine integration</strong> — Flex solar cells between dorsal fin rays. Micro turbine in tail segment. MPPT charge controller. Measure actual harvest rates at various depths, light conditions, and current speeds.</div>
+        </div>
+        <div class="step">
+          <div class="step-num">13</div>
+          <div class="step-text"><strong>Mineral armor prototyping (EMA)</strong> — Electrochemical mineral accretion on PETG test coupons. Validate adhesion, impact resistance, o-ring seal integrity after deposition, and buoyancy delta between freshwater/saltwater crust thicknesses. Test self-healing by cracking and re-soaking.</div>
+        </div>
+        <div class="step">
+          <div class="step-num">13</div>
+          <div class="step-text"><strong>Patrol mode endurance test</strong> — Anchor at structure, run low-power observation mode. Target: 8+ hours continuous operation with harvesting. Validate energy-positive conditions.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-card" style="border-left: 3px solid var(--pink);">
+      <h3>Phase 4 — Product</h3>
+      <div class="step-list">
+        <div class="step">
+          <div class="step-num">14</div>
+          <div class="step-text"><strong>Custom PCB</strong> — CM5 carrier board shaped to body segment profile. Integrated servo driver, power management, MPPT harvester, tether interface. Replace all dev boards.</div>
+        </div>
+        <div class="step">
+          <div class="step-num">15</div>
+          <div class="step-text"><strong>Phone app</strong> — Live stereo video with depth overlay. Structure marking + GPS waypoints. Joystick control. Fish activity heatmap over time. Water temp/depth trends.</div>
+        </div>
+        <div class="step">
+          <div class="step-num">16</div>
+          <div class="step-text"><strong>Field testing — all environments</strong> — Freshwater lake, river, saltwater nearshore. Boat + shore deploy. Validate tail grip on natural structure. Validate energy harvest in real conditions.</div>
+        </div>
+        <div class="step">
+          <div class="step-num">17</div>
+          <div class="step-text"><strong>Product line — Mini / Scout / Pro</strong> — Finalize segment counts, BOM, and pricing for each tier. Upgrade kits (extra segments, fin rays, harvesting modules). NIR stealth vision standard across all tiers. One codebase, three configs.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-card" style="border-left: 3px solid var(--purple);">
+      <h3>Future — Autonomy</h3>
+      <div class="step-list">
+        <div class="step">
+          <div class="step-num">∞</div>
+          <div class="step-text"><strong>Autonomous scouting</strong> — release, auto-survey a grid, anchor at promising structure, observe, move on. Visual SLAM for GPS-denied underwater nav. Fish detection + behavior ML. Auto-recall on low battery. Cut the tether. True underwater trail camera for fish.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-card" style="border-left: 3px solid var(--amber);">
+      <h3>Phase 5 — Seahorse Sprint (Burst Escape)</h3>
+      <div class="step-list">
+        <div class="step">
+          <div class="step-num">18</div>
+          <div class="step-text"><strong>Rigid fairing design</strong> — Hydrodynamic shell over seahorse segments. Faired flush dome viewport. CFD optimization for burst at 10 m/s. Still recognizably seahorse silhouette. Same body platform as Pro.</div>
+        </div>
+        <div class="step">
+          <div class="step-num">19</div>
+          <div class="step-text"><strong>Dual-mode propulsion</strong> — 24mm water jet for burst escape (5-10s at 10 m/s). Silent dorsal fin for patrol. Fin lock/retract during jet burst. The seahorse is an ambush predator — 90% hover, 10% dart.</div>
+        </div>
+        <div class="step">
+          <div class="step-num">20</div>
+          <div class="step-text"><strong>Burst vision pipeline</strong> — IMX296 global shutter + sonar activate only during burst escape. Standard IMX219 NoIR pipeline during patrol. Jetson Orin Nano handles both modes. Validate 1/1000s exposure eliminates motion blur at 10 m/s burst.</div>
+        </div>
+        <div class="step">
+          <div class="step-num">21</div>
+          <div class="step-text"><strong>Burst escape nav</strong> — INS/DVL for autonomous burst repositioning. Tethered during patrol. RF surface buoy for reconnect after burst escape. Vehicle returns to stealth patrol after repositioning.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-card" style="border-left: 3px solid var(--purple);">
+      <h3>Phase 6 — Sea Lion (Autonomous Survey) — Research</h3>
+      <div class="step-list">
+        <div class="step">
+          <div class="step-num">22</div>
+          <div class="step-text"><strong>Fusiform hull + flipper propulsion R&D</strong> — Biomimetic sea lion body (60-100cm). Articulated flipper drive for silent, efficient propulsion at 3 m/s sustained. Depth-rated pressure hull to 50m.</div>
+        </div>
+        <div class="step">
+          <div class="step-num">23</div>
+          <div class="step-text"><strong>Autonomous survey pipeline</strong> — INS/DVL + GPS surface fix for waypoint navigation. Sonar + stereo vision simultaneous mapping. Onboard ML for fish/habitat classification. Multi-hour autonomous grid survey with return-to-base.</div>
+        </div>
+        <div class="step">
+          <div class="step-num">24</div>
+          <div class="step-text"><strong>Rapid deployment validation</strong> — Validate burst transit + deceleration + observation cycle. Gas bubble stability during transit. Smooth transition from sonar-nav to camera-observe. Shared vision stack heritage from Seahorse platform.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => {
+    p.classList.remove('active');
+    p.style.opacity = '0';
+  });
+  var panel = document.getElementById('panel-' + name);
+  panel.classList.add('active');
+  panel.style.opacity = '0';
+  requestAnimationFrame(function() {
+    requestAnimationFrame(function() {
+      panel.style.opacity = '1';
+    });
+  });
+  event.target.classList.add('active');
+  // Resize 3D viewer when switching to its tab
+  if (name === 'product' && typeof resizeRenderer === 'function') {
+    setTimeout(resizeRenderer, 50);
+  }
+}
+
+// Scroll-triggered reveal
+(function() {
+  var targets = document.querySelectorAll('.diagram, .info-card, .bom-section, .use-case');
+  targets.forEach(function(el) { el.classList.add('reveal'); });
+
+  var observer = new IntersectionObserver(function(entries) {
+    entries.forEach(function(entry) {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+
+  targets.forEach(function(el) { observer.observe(el); });
+})();
+</script>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const canvas = document.getElementById('stl-canvas');
+const status = document.getElementById('stl-status');
+if (canvas) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(window.devicePixelRatio);
+  renderer.setClearColor(0x080e18);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, 2, 0.1, 2000);
+  camera.position.set(0, 100, 220);
+
+  const controls = new OrbitControls(camera, canvas);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.autoRotate = true;
+  controls.autoRotateSpeed = 1.2;
+
+  // Lighting
+  scene.add(new THREE.AmbientLight(0x334466, 1.5));
+  const dir1 = new THREE.DirectionalLight(0x22d3ee, 1.2);
+  dir1.position.set(1, 2, 1);
+  scene.add(dir1);
+  const dir2 = new THREE.DirectionalLight(0x34d399, 0.6);
+  dir2.position.set(-1, -1, -0.5);
+  scene.add(dir2);
+
+  let currentMesh = null;
+
+  window.resizeRenderer = function() {
+    const parent = canvas.parentElement;
+    const style = getComputedStyle(parent);
+    const padL = parseFloat(style.paddingLeft) || 0;
+    const padR = parseFloat(style.paddingRight) || 0;
+    const w = parent.clientWidth - padL - padR;
+    const h = Math.min(420, window.innerHeight * 0.5);
+    canvas.style.width = w + 'px';
+    canvas.style.height = h + 'px';
+    renderer.setSize(w * window.devicePixelRatio, h * window.devicePixelRatio, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+
+  window.addEventListener('resize', resizeRenderer);
+  resizeRenderer();
+
+  function animate() {
+    requestAnimationFrame(animate);
+    controls.update();
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  window.loadSTL = function(url, btn) {
+    // Highlight active button
+    document.querySelectorAll('.stl-btn').forEach(b => {
+      b.style.color = '#9a9eaa';
+      b.style.borderColor = 'rgba(200,200,210,0.2)';
+    });
+    if (btn) {
+      btn.style.color = '#b0b4c0';
+      btn.style.borderColor = 'rgba(200,200,210,0.4)';
+    }
+    // Reset dropdown if a button was clicked
+    var picker = document.getElementById('stl-part-picker');
+    if (btn && picker) picker.value = '';
+
+    if (status) status.textContent = 'Loading ' + url.split('/').pop() + '...';
+    const loader = new STLLoader();
+    loader.load(url, function(geometry) {
+      if (currentMesh) scene.remove(currentMesh);
+
+      geometry.computeBoundingBox();
+      geometry.center();
+
+      const material = new THREE.MeshPhongMaterial({
+        color: 0x4a90d9,
+        specular: 0x22d3ee,
+        shininess: 40,
+        flatShading: false
+      });
+      currentMesh = new THREE.Mesh(geometry, material);
+      scene.add(currentMesh);
+
+      // Fit camera to model
+      const box = geometry.boundingBox;
+      const size = box.getSize(new THREE.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z);
+      camera.position.set(0, maxDim * 0.4, maxDim * 0.9);
+      controls.target.set(0, 0, 0);
+      controls.update();
+
+      if (status) status.textContent = url.split('/').pop() + ' — ' +
+        (geometry.attributes.position.count / 3).toLocaleString() + ' triangles';
+    }, function(xhr) {
+      if (status && xhr.total) {
+        var pct = Math.round(xhr.loaded / xhr.total * 100);
+        status.textContent = 'Loading... ' + pct + '%';
+      }
+    }, function(err) {
+      if (status) status.textContent = 'Error loading STL. Make sure the file exists at: ' + url;
+    });
+  };
+
+  // Auto-load full assembly
+  loadSTL('./stl/seahorse_scout_full.stl');
+}
+</script>
+</body>
+</html>

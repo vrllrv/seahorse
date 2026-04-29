@@ -1,0 +1,1799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Seahorse ROV — Body & Propulsion Reference</title>
+<link href="https://fonts.googleapis.com/css2?family=Hubot+Sans:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* 150% zoom for 4K desktops — remove if not needed */
+  @media (min-width: 1800px) { html { zoom: 1.5; } }
+
+  :root {
+    --bg: #06090f;
+    --surface: #0a0f1a;
+    --surface2: #0e1422;
+    --border: #1a2236;
+    --border-light: #243048;
+    --cyan: #3b82f6;
+    --cyan-dim: rgba(59, 130, 246, 0.10);
+    --green: #34d399;
+    --green-dim: rgba(52, 211, 153, 0.08);
+    --amber: #fbbf24;
+    --amber-dim: rgba(251, 191, 36, 0.08);
+    --pink: #f472b6;
+    --pink-dim: rgba(244, 114, 182, 0.08);
+    --purple: #a78bfa;
+    --purple-dim: rgba(167, 139, 250, 0.08);
+    --blue: #60a5fa;
+    --blue-dim: rgba(96, 165, 250, 0.08);
+    --red: #f87171;
+    --text: #e8eaf0;
+    --text-dim: #7a8194;
+    --text-muted: #3f3f46;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Hubot Sans', 'IBM Plex Sans', sans-serif;
+    line-height: 1.6;
+  }
+
+  .page {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 48px 24px;
+  }
+
+  .header {
+    margin-bottom: 48px;
+    padding-bottom: 28px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tag-row { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+
+  .tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 5px 12px;
+    border-radius: 0;
+  }
+  .tag.cyan { color: var(--cyan); background: var(--cyan-dim); }
+  .tag.green { color: var(--green); background: var(--green-dim); }
+  .tag.amber { color: var(--amber); background: var(--amber-dim); }
+
+  .header h1 {
+    font-family: 'IBM Plex Sans Condensed', 'IBM Plex Sans', sans-serif;
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+  }
+
+  .header .subtitle {
+    font-size: 14px;
+    color: var(--text-dim);
+    max-width: 720px;
+  }
+
+  .diagram-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 0;
+    margin-bottom: 28px;
+    overflow: hidden;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.3);
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .diagram-card:hover {
+    border-color: var(--border-light);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  }
+
+  .card-header { padding: 22px 26px 0; }
+
+  .card-header h2 {
+    font-family: 'IBM Plex Sans Condensed', 'IBM Plex Sans', sans-serif;
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+
+  .card-header p {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-bottom: 18px;
+  }
+
+  .card-body { padding: 18px 26px 26px; }
+
+  .svg-wrap {
+    display: flex;
+    justify-content: center;
+    padding: 16px;
+    background: var(--surface2);
+    border-radius: 0;
+    border: 1px solid var(--border);
+    overflow-x: auto;
+  }
+
+  .svg-wrap svg { max-width: 100%; height: auto; }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+  }
+
+  .anno-list {
+    margin-top: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .anno {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  .anno .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 0;
+    flex-shrink: 0;
+  }
+
+  .ref-note {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 0;
+    padding: 20px;
+    margin-top: 14px;
+    font-size: 12px;
+    color: var(--text-dim);
+    display: none; /* DISABLED — re-enable by removing display:none */
+  }
+
+  .ref-note strong { color: var(--text); }
+  .ref-note a { color: var(--cyan); }
+
+  @media (max-width: 800px) {
+    .two-col { grid-template-columns: 1fr; }
+  }
+
+  /* =============================================
+     DESIGN ENHANCEMENTS (frontend-slides inspired)
+     Neon Cyber theme polish
+     ============================================= */
+
+  /* Responsive typography */
+  .header h1 {
+    font-size: clamp(1.4rem, 3.5vw, 2rem);
+  }
+
+  .card-header h2 {
+    font-size: clamp(0.9rem, 2vw, 1.125rem);
+  }
+
+  /* Animated gradient mesh background */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background:
+      radial-gradient(ellipse 600px 400px at 15% 20%, rgba(59, 130, 246, 0.03), transparent),
+      radial-gradient(ellipse 500px 500px at 85% 70%, rgba(37, 99, 235, 0.02), transparent),
+      radial-gradient(ellipse 400px 300px at 50% 90%, rgba(96, 165, 250, 0.015), transparent);
+    z-index: -2;
+    pointer-events: none;
+    animation: meshDrift 25s ease-in-out infinite alternate;
+  }
+
+  @keyframes meshDrift {
+    0% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.7; transform: scale(1.05); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+
+  /* Subtle grid overlay */
+  body::after {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-image:
+      linear-gradient(rgba(59, 130, 246, 0.012) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(59, 130, 246, 0.012) 1px, transparent 1px);
+    background-size: 60px 60px;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  /* Card hover glow */
+  .diagram-card:hover {
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  }
+
+  /* Scroll reveal */
+  .reveal {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 0.5s ease, transform 0.5s ease;
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Accent line on header */
+  .header::after {
+    content: '';
+    display: block;
+    width: 60px;
+    height: 2px;
+    background: var(--cyan);
+    margin-top: 16px;
+    border-radius: 0;
+  }
+
+  /* Reduced motion */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.15s !important;
+    }
+    .reveal { opacity: 1; transform: none; }
+    body::before { animation: none; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="header">
+    <div class="tag-row">
+      <span class="tag cyan">Seahorse ROV</span>
+      <span class="tag green">MVP 1</span>
+      <span class="tag amber">Visual Reference</span>
+    </div>
+    <h1>Body & Propulsion — SVG Reference</h1>
+    <p class="subtitle">Structural diagrams for the biomimetic seahorse underwater ROV. Segment geometry, side-mounted eye sockets with dome viewports and fisheye lenses, 940nm NIR stealth vision, electrochemical mineral armor (EMA), fin propulsion layout, prehensile tail mechanism, energy harvesting integration, and impact behavior. Use as starting geometry for CAD / 3D print prototyping and AI image model reference.</p>
+    <div style="margin-top: 12px;"><a href="index.html" style="color: var(--cyan); font-size: 12px; font-family: 'JetBrains Mono', monospace; text-decoration: none; border: 1px solid rgba(34,211,238,0.3); padding: 5px 12px; border-radius: 6px; transition: all 0.2s;">← System Design</a></div>
+  </div>
+
+  <!-- ======================================= -->
+  <!-- 1. CROSS SECTION -->
+  <!-- ======================================= -->
+  <div class="diagram-card">
+    <div class="card-header">
+      <h2>01 — Segment Cross Section (Head Variant — with Eye Sockets)</h2>
+      <p>Head segments: 4 L-shaped plates with eye sockets on left and right walls. Dome viewports (acrylic hemisphere) house 190°+ fisheye lenses in curved plate surfaces. Dorsal fin ray on top, ballast rail on bottom. Body/mid/tail segments omit eye sockets but keep same plate geometry.</p>
+    </div>
+    <div class="card-body">
+      <div class="svg-wrap">
+        <svg viewBox="0 0 520 520" width="480" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="g1" width="20" height="20" patternUnits="userSpaceOnUse">
+              <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#131d30" stroke-width="0.5"/>
+            </pattern>
+            <!-- Mineral texture pattern (stipple dots) -->
+            <pattern id="mineral-tex" width="6" height="6" patternUnits="userSpaceOnUse">
+              <circle cx="1" cy="1" r="0.5" fill="#e8dcc8" opacity="0.15"/>
+              <circle cx="4" cy="4" r="0.4" fill="#d4c8a8" opacity="0.12"/>
+            </pattern>
+            <!-- Drop shadow filter -->
+            <filter id="shadow1" x="-10%" y="-10%" width="130%" height="130%">
+              <feDropShadow dx="2" dy="2" stdDeviation="3" flood-color="#000" flood-opacity="0.4"/>
+            </filter>
+            <!-- Glow filter for NIR LEDs -->
+            <filter id="nir-glow" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur in="SourceGraphic" stdDeviation="3" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+            <!-- Viewport dome glow -->
+            <filter id="dome-glow" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur in="SourceGraphic" stdDeviation="2" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <rect width="520" height="520" fill="url(#g1)"/>
+
+          <!-- Outer boundary -->
+          <rect x="110" y="110" width="300" height="300" rx="6" fill="none" stroke="#2a3d5a" stroke-width="1" stroke-dasharray="6,4"/>
+
+          <!-- MINERAL CRUST LAYER (outer border around plates) -->
+          <path d="M 117,117 L 258,117 L 258,182 L 182,182 L 182,258 L 117,258 Z" fill="none" stroke="#e8dcc8" stroke-width="3" stroke-linejoin="round" opacity="0.35"/>
+          <path d="M 262,117 L 403,117 L 403,258 L 338,258 L 338,182 L 262,182 Z" fill="none" stroke="#e8dcc8" stroke-width="3" stroke-linejoin="round" opacity="0.35"/>
+          <path d="M 338,262 L 403,262 L 403,403 L 262,403 L 262,338 L 338,338 Z" fill="none" stroke="#e8dcc8" stroke-width="3" stroke-linejoin="round" opacity="0.35"/>
+          <path d="M 117,262 L 182,262 L 182,338 L 262,338 L 262,403 L 117,403 Z" fill="none" stroke="#e8dcc8" stroke-width="3" stroke-linejoin="round" opacity="0.35"/>
+
+          <!-- 4 L-shaped plates (increased fill opacity + mineral texture overlay) -->
+          <path d="M 120,120 L 255,120 L 255,185 L 185,185 L 185,255 L 120,255 Z" fill="rgba(34,211,238,0.18)" stroke="#22d3ee" stroke-width="2.5" stroke-linejoin="round" filter="url(#shadow1)"/>
+          <path d="M 120,120 L 255,120 L 255,185 L 185,185 L 185,255 L 120,255 Z" fill="url(#mineral-tex)" stroke="none"/>
+          <path d="M 265,120 L 400,120 L 400,255 L 335,255 L 335,185 L 265,185 Z" fill="rgba(52,211,153,0.18)" stroke="#34d399" stroke-width="2.5" stroke-linejoin="round" filter="url(#shadow1)"/>
+          <path d="M 265,120 L 400,120 L 400,255 L 335,255 L 335,185 L 265,185 Z" fill="url(#mineral-tex)" stroke="none"/>
+          <path d="M 335,265 L 400,265 L 400,400 L 265,400 L 265,335 L 335,335 Z" fill="rgba(251,191,36,0.18)" stroke="#fbbf24" stroke-width="2.5" stroke-linejoin="round" filter="url(#shadow1)"/>
+          <path d="M 335,265 L 400,265 L 400,400 L 265,400 L 265,335 L 335,335 Z" fill="url(#mineral-tex)" stroke="none"/>
+          <path d="M 120,265 L 185,265 L 185,335 L 265,335 L 265,400 L 120,400 Z" fill="rgba(244,114,182,0.18)" stroke="#f472b6" stroke-width="2.5" stroke-linejoin="round" filter="url(#shadow1)"/>
+          <path d="M 120,265 L 185,265 L 185,335 L 265,335 L 265,400 L 120,400 Z" fill="url(#mineral-tex)" stroke="none"/>
+
+          <!-- Mineral crust label -->
+          <line x1="403" y1="140" x2="440" y2="125" stroke="#e8dcc8" stroke-width="0.8" opacity="0.5"/>
+          <text x="442" y="122" font-size="7" font-family="JetBrains Mono, monospace" fill="#e8dcc8" opacity="0.7">mineral crust</text>
+          <text x="442" y="132" font-size="7" font-family="JetBrains Mono, monospace" fill="#e8dcc8" opacity="0.5">(EMA aragonite)</text>
+
+          <!-- Sealed spine channel -->
+          <circle cx="260" cy="260" r="38" fill="rgba(167,139,250,0.18)" stroke="#a78bfa" stroke-width="2.5"/>
+          <circle cx="260" cy="260" r="18" fill="rgba(167,139,250,0.25)" stroke="#a78bfa" stroke-width="1" stroke-dasharray="3,3"/>
+          <text x="260" y="256" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#a78bfa" font-weight="600">SEALED</text>
+          <text x="260" y="268" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#a78bfa">SPINE</text>
+
+          <!-- Dorsal fin ray mount (top) — detailed servo + ray -->
+          <!-- Dorsal ridge housing (tapered profile) -->
+          <path d="M 232,120 L 232,82 Q 232,78 236,76 L 256,68 L 264,68 L 284,76 Q 288,78 288,82 L 288,120"
+                fill="rgba(52,211,153,0.15)" stroke="#34d399" stroke-width="2"/>
+          <text x="260" y="116" text-anchor="middle" font-size="6" font-family="JetBrains Mono, monospace" fill="#34d399" opacity="0.5">RIDGE</text>
+          <!-- MG90S servo body inside ridge -->
+          <rect x="244" y="86" width="32" height="28" rx="2" fill="rgba(167,139,250,0.20)" stroke="#a78bfa" stroke-width="1.5"/>
+          <text x="260" y="103" text-anchor="middle" font-size="6" font-family="JetBrains Mono, monospace" fill="#a78bfa" opacity="0.7">MG90S</text>
+          <!-- Servo horn (rotating arm that pushes ray) -->
+          <ellipse cx="260" cy="86" rx="12" ry="3" fill="rgba(167,139,250,0.25)" stroke="#a78bfa" stroke-width="1"/>
+          <!-- Carbon fiber fin ray extending upward -->
+          <line x1="260" y1="83" x2="260" y2="38" stroke="#60a5fa" stroke-width="3"/>
+          <line x1="260" y1="83" x2="260" y2="38" stroke="#3b82f6" stroke-width="1.5"/>
+          <!-- Tip cap -->
+          <circle cx="260" cy="36" r="3" fill="#60a5fa" opacity="0.6"/>
+          <!-- Ray label -->
+          <text x="260" y="28" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#60a5fa" font-weight="600">FIN RAY</text>
+          <!-- Solar cell recess (between rays, on ridge surface) -->
+          <rect x="234" y="68" width="18" height="4" rx="1" fill="rgba(251,191,36,0.35)" stroke="#fbbf24" stroke-width="0.8"/>
+          <text x="222" y="63" text-anchor="end" font-size="5" font-family="JetBrains Mono, monospace" fill="#fbbf24" opacity="0.5">solar</text>
+
+          <!-- Ballast rail (bottom) -->
+          <rect x="220" y="400" width="80" height="24" rx="4" fill="rgba(244,114,182,0.15)" stroke="#f472b6" stroke-width="1.5" stroke-dasharray="4,3"/>
+          <text x="260" y="416" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#f472b6">BALLAST RAIL</text>
+
+          <!-- O-ring seal indicators -->
+          <circle cx="185" cy="185" r="5" fill="none" stroke="#fbbf24" stroke-width="1.5" opacity="0.7"/>
+          <circle cx="335" cy="185" r="5" fill="none" stroke="#fbbf24" stroke-width="1.5" opacity="0.7"/>
+          <circle cx="335" cy="335" r="5" fill="none" stroke="#fbbf24" stroke-width="1.5" opacity="0.7"/>
+          <circle cx="185" cy="335" r="5" fill="none" stroke="#fbbf24" stroke-width="1.5" opacity="0.7"/>
+          <text x="170" y="178" text-anchor="end" font-size="8" font-family="JetBrains Mono, monospace" fill="#fbbf24" opacity="0.7">o-ring</text>
+
+          <!-- Labels -->
+          <text x="155" y="175" font-size="11" font-family="JetBrains Mono, monospace" font-weight="700" fill="#22d3ee">A</text>
+          <text x="360" y="175" font-size="11" font-family="JetBrains Mono, monospace" font-weight="700" fill="#34d399">B</text>
+          <text x="360" y="365" font-size="11" font-family="JetBrains Mono, monospace" font-weight="700" fill="#fbbf24">C</text>
+          <text x="155" y="365" font-size="11" font-family="JetBrains Mono, monospace" font-weight="700" fill="#f472b6">D</text>
+
+          <!-- LEFT EYE SOCKET (side of head) — dome viewport + NIR -->
+          <ellipse cx="90" cy="225" rx="18" ry="24" fill="rgba(34,211,238,0.15)" stroke="#22d3ee" stroke-width="2.5"/>
+          <!-- 940nm NIR LED ring (4 LEDs around dome) -->
+          <circle cx="80" cy="205" r="3" fill="#8b0000" opacity="0.7" filter="url(#nir-glow)"/>
+          <circle cx="73" cy="218" r="3" fill="#8b0000" opacity="0.7" filter="url(#nir-glow)"/>
+          <circle cx="73" cy="232" r="3" fill="#8b0000" opacity="0.7" filter="url(#nir-glow)"/>
+          <circle cx="80" cy="245" r="3" fill="#8b0000" opacity="0.7" filter="url(#nir-glow)"/>
+          <!-- Dome viewport arc (bulging left) -->
+          <path d="M 78,206 Q 65,225 78,244" fill="rgba(251,191,36,0.12)" stroke="#fbbf24" stroke-width="2.5" filter="url(#dome-glow)"/>
+          <!-- Fisheye lens -->
+          <circle cx="82" cy="225" r="6" fill="rgba(34,211,238,0.35)" stroke="#22d3ee" stroke-width="1.5"/>
+          <text x="48" y="222" text-anchor="end" font-size="8" font-family="JetBrains Mono, monospace" fill="#22d3ee" font-weight="600">LEFT</text>
+          <text x="48" y="232" text-anchor="end" font-size="8" font-family="JetBrains Mono, monospace" fill="#22d3ee" font-weight="600">EYE</text>
+          <text x="48" y="244" text-anchor="end" font-size="6" font-family="JetBrains Mono, monospace" fill="#fbbf24" opacity="0.7">dome + fisheye</text>
+          <text x="48" y="254" text-anchor="end" font-size="6" font-family="JetBrains Mono, monospace" fill="#8b0000" opacity="0.8">940nm NIR ring</text>
+
+          <!-- RIGHT EYE SOCKET (side of head) — dome viewport + NIR -->
+          <ellipse cx="430" cy="225" rx="18" ry="24" fill="rgba(34,211,238,0.15)" stroke="#22d3ee" stroke-width="2.5"/>
+          <!-- 940nm NIR LED ring (4 LEDs around dome) -->
+          <circle cx="440" cy="205" r="3" fill="#8b0000" opacity="0.7" filter="url(#nir-glow)"/>
+          <circle cx="447" cy="218" r="3" fill="#8b0000" opacity="0.7" filter="url(#nir-glow)"/>
+          <circle cx="447" cy="232" r="3" fill="#8b0000" opacity="0.7" filter="url(#nir-glow)"/>
+          <circle cx="440" cy="245" r="3" fill="#8b0000" opacity="0.7" filter="url(#nir-glow)"/>
+          <!-- Dome viewport arc (bulging right) -->
+          <path d="M 442,206 Q 455,225 442,244" fill="rgba(251,191,36,0.12)" stroke="#fbbf24" stroke-width="2.5" filter="url(#dome-glow)"/>
+          <!-- Fisheye lens -->
+          <circle cx="438" cy="225" r="6" fill="rgba(34,211,238,0.35)" stroke="#22d3ee" stroke-width="1.5"/>
+          <text x="472" y="222" font-size="8" font-family="JetBrains Mono, monospace" fill="#22d3ee" font-weight="600">RIGHT</text>
+          <text x="472" y="232" font-size="8" font-family="JetBrains Mono, monospace" fill="#22d3ee" font-weight="600">EYE</text>
+          <text x="472" y="244" font-size="6" font-family="JetBrains Mono, monospace" fill="#fbbf24" opacity="0.7">dome + fisheye</text>
+          <text x="472" y="254" font-size="6" font-family="JetBrains Mono, monospace" fill="#8b0000" opacity="0.8">940nm NIR ring</text>
+
+          <!-- Dimension -->
+          <line x1="110" y1="455" x2="410" y2="455" stroke="#475569" stroke-width="1"/>
+          <line x1="110" y1="450" x2="110" y2="460" stroke="#475569" stroke-width="1"/>
+          <line x1="410" y1="450" x2="410" y2="460" stroke="#475569" stroke-width="1"/>
+          <text x="260" y="473" text-anchor="middle" font-size="10" font-family="JetBrains Mono, monospace" fill="#475569">~40mm (head) → ~15mm (tail)</text>
+
+          <!-- Material callout -->
+          <text x="260" y="493" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#e8dcc8" opacity="0.6">PETG core + mineral crust (EMA) · NoIR cameras · 940nm stealth</text>
+
+          <!-- Water label -->
+          <text x="460" y="260" font-size="9" font-family="JetBrains Mono, monospace" fill="#475569" transform="rotate(90, 460, 260)">↑ DORSAL (top)</text>
+          <text x="60" y="260" font-size="9" font-family="JetBrains Mono, monospace" fill="#475569" transform="rotate(-90, 60, 260)">↓ VENTRAL (bottom)</text>
+        </svg>
+      </div>
+      <div class="anno-list">
+        <div class="anno"><div class="dot" style="background:#22d3ee;"></div>Plate A</div>
+        <div class="anno"><div class="dot" style="background:#34d399;"></div>Plate B</div>
+        <div class="anno"><div class="dot" style="background:#fbbf24;"></div>Plate C</div>
+        <div class="anno"><div class="dot" style="background:#f472b6;"></div>Plate D</div>
+        <div class="anno"><div class="dot" style="background:#a78bfa;"></div>Sealed spine</div>
+        <div class="anno"><div class="dot" style="background:#60a5fa;"></div>Fin ray mount</div>
+        <div class="anno"><div class="dot" style="background:#22d3ee; border: 2px solid #fbbf24;"></div>Eye sockets (head seg only)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================= -->
+  <!-- 2. FULL SIDE PROFILE -->
+  <!-- ======================================= -->
+  <div class="diagram-card">
+    <div class="card-header">
+      <h2>02 — Side Profile — Full ROV Layout</h2>
+      <p>Tapering segments from head to tail. Dorsal fin array runs along the top ridge. Electronics distributed by zone. Tether exits at tail. Ballast on ventral rail.</p>
+    </div>
+    <div class="card-body">
+      <div class="svg-wrap">
+        <svg viewBox="0 0 920 440" width="880" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="g2" width="20" height="20" patternUnits="userSpaceOnUse">
+              <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#131d30" stroke-width="0.5"/>
+            </pattern>
+            <pattern id="mineral-tex2" width="6" height="6" patternUnits="userSpaceOnUse">
+              <circle cx="1" cy="1" r="0.5" fill="#e8dcc8" opacity="0.12"/>
+              <circle cx="4" cy="4" r="0.4" fill="#d4c4a8" opacity="0.10"/>
+              <circle cx="2.5" cy="5" r="0.3" fill="#e8dcc8" opacity="0.08"/>
+            </pattern>
+            <filter id="shadow2" x="-4%" y="-4%" width="112%" height="112%">
+              <feDropShadow dx="1" dy="1" stdDeviation="1.5" flood-color="#000" flood-opacity="0.25"/>
+            </filter>
+            <filter id="nir-glow2" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur in="SourceGraphic" stdDeviation="3" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+            <filter id="solar-glow2" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur in="SourceGraphic" stdDeviation="2" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <rect width="920" height="440" fill="url(#g2)"/>
+
+          <!-- WATER SURFACE indicator -->
+          <path d="M 0,30 Q 30,25 60,30 T 120,30 T 180,30 T 240,30 T 300,30 T 360,30 T 420,30 T 480,30 T 540,30 T 600,30 T 660,30 T 720,30 T 780,30 T 840,30 T 920,30" fill="none" stroke="#22d3ee" stroke-width="1" opacity="0.2"/>
+          <text x="10" y="24" font-size="9" font-family="JetBrains Mono, monospace" fill="#22d3ee" opacity="0.3">~ water surface ~</text>
+
+          <!-- Spine line -->
+          <line x1="60" y1="220" x2="860" y2="220" stroke="#a78bfa" stroke-width="1.5" stroke-dasharray="4,6" opacity="0.4"/>
+
+          <!-- DORSAL FIN ARRAY — wave shape along top with membrane fill -->
+          <!-- Membrane fill (translucent area between rays and ridge) -->
+          <path d="M 200,108 Q 230,88 260,102 Q 290,85 320,105 Q 350,90 380,108 Q 410,92 440,112 Q 470,96 500,118 Q 530,100 560,120 Q 590,108 620,125 L 620,162 L 200,145 Z"
+                fill="rgba(96,165,250,0.08)"/>
+          <!-- Wave envelope curve (tip path) -->
+          <path d="M 200,108 Q 230,88 260,102 Q 290,85 320,105 Q 350,90 380,108 Q 410,92 440,112 Q 470,96 500,118 Q 530,100 560,120 Q 590,108 620,125"
+                fill="none" stroke="#60a5fa" stroke-width="1.5" opacity="0.4" stroke-dasharray="4,3"/>
+          <!-- Fin rays — tapered rods from ridge to tip (thicker, with tip caps) -->
+          <line x1="200" y1="145" x2="200" y2="110" stroke="#60a5fa" stroke-width="2.5" opacity="0.7"/>
+          <circle cx="200" cy="108" r="2.5" fill="#60a5fa" opacity="0.5"/>
+          <line x1="260" y1="148" x2="260" y2="104" stroke="#60a5fa" stroke-width="2.5" opacity="0.7"/>
+          <circle cx="260" cy="102" r="2.5" fill="#60a5fa" opacity="0.5"/>
+          <line x1="320" y1="150" x2="320" y2="107" stroke="#60a5fa" stroke-width="2.5" opacity="0.7"/>
+          <circle cx="320" cy="105" r="2.5" fill="#60a5fa" opacity="0.5"/>
+          <line x1="380" y1="152" x2="380" y2="110" stroke="#60a5fa" stroke-width="2.5" opacity="0.7"/>
+          <circle cx="380" cy="108" r="2.5" fill="#60a5fa" opacity="0.5"/>
+          <line x1="440" y1="154" x2="440" y2="114" stroke="#60a5fa" stroke-width="2.5" opacity="0.7"/>
+          <circle cx="440" cy="112" r="2.5" fill="#60a5fa" opacity="0.5"/>
+          <line x1="500" y1="156" x2="500" y2="120" stroke="#60a5fa" stroke-width="2.5" opacity="0.7"/>
+          <circle cx="500" cy="118" r="2.5" fill="#60a5fa" opacity="0.5"/>
+          <line x1="560" y1="158" x2="560" y2="122" stroke="#60a5fa" stroke-width="2.5" opacity="0.7"/>
+          <circle cx="560" cy="120" r="2.5" fill="#60a5fa" opacity="0.5"/>
+          <line x1="620" y1="162" x2="620" y2="127" stroke="#60a5fa" stroke-width="2.5" opacity="0.7"/>
+          <circle cx="620" cy="125" r="2.5" fill="#60a5fa" opacity="0.5"/>
+          <!-- Servo indicators inside ridge (small rects at base of each ray) -->
+          <rect x="195" y="145" width="10" height="6" rx="1" fill="rgba(167,139,250,0.20)" stroke="#a78bfa" stroke-width="0.8" opacity="0.5"/>
+          <rect x="255" y="148" width="10" height="6" rx="1" fill="rgba(167,139,250,0.20)" stroke="#a78bfa" stroke-width="0.8" opacity="0.5"/>
+          <rect x="315" y="150" width="10" height="6" rx="1" fill="rgba(167,139,250,0.20)" stroke="#a78bfa" stroke-width="0.8" opacity="0.5"/>
+          <rect x="375" y="152" width="10" height="6" rx="1" fill="rgba(167,139,250,0.20)" stroke="#a78bfa" stroke-width="0.8" opacity="0.5"/>
+          <rect x="435" y="154" width="10" height="6" rx="1" fill="rgba(167,139,250,0.20)" stroke="#a78bfa" stroke-width="0.8" opacity="0.5"/>
+          <rect x="495" y="156" width="10" height="6" rx="1" fill="rgba(167,139,250,0.20)" stroke="#a78bfa" stroke-width="0.8" opacity="0.5"/>
+          <rect x="555" y="158" width="10" height="6" rx="1" fill="rgba(167,139,250,0.20)" stroke="#a78bfa" stroke-width="0.8" opacity="0.5"/>
+          <rect x="615" y="162" width="10" height="6" rx="1" fill="rgba(167,139,250,0.20)" stroke="#a78bfa" stroke-width="0.8" opacity="0.5"/>
+
+          <!-- Fin label -->
+          <text x="400" y="82" text-anchor="middle" font-size="10" font-family="JetBrains Mono, monospace" fill="#60a5fa" font-weight="600">DORSAL FIN ARRAY</text>
+          <text x="400" y="94" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#475569">8 MG90S servos · carbon fiber rays · silicone membrane</text>
+
+          <!-- Solar cells between fin rays — with glow -->
+          <rect x="208" y="138" width="18" height="4" rx="1" fill="rgba(251,191,36,0.35)" stroke="#fbbf24" stroke-width="0.8" filter="url(#solar-glow2)"/>
+          <rect x="268" y="140" width="18" height="4" rx="1" fill="rgba(251,191,36,0.35)" stroke="#fbbf24" stroke-width="0.8" filter="url(#solar-glow2)"/>
+          <rect x="328" y="142" width="18" height="4" rx="1" fill="rgba(251,191,36,0.35)" stroke="#fbbf24" stroke-width="0.8" filter="url(#solar-glow2)"/>
+          <rect x="388" y="144" width="18" height="4" rx="1" fill="rgba(251,191,36,0.35)" stroke="#fbbf24" stroke-width="0.8" filter="url(#solar-glow2)"/>
+          <rect x="448" y="146" width="18" height="4" rx="1" fill="rgba(251,191,36,0.35)" stroke="#fbbf24" stroke-width="0.8" filter="url(#solar-glow2)"/>
+          <rect x="508" y="148" width="18" height="4" rx="1" fill="rgba(251,191,36,0.35)" stroke="#fbbf24" stroke-width="0.8" filter="url(#solar-glow2)"/>
+          <rect x="568" y="152" width="18" height="4" rx="1" fill="rgba(251,191,36,0.35)" stroke="#fbbf24" stroke-width="0.8" filter="url(#solar-glow2)"/>
+          <text x="490" y="132" font-size="7" font-family="JetBrains Mono, monospace" fill="#fbbf24" opacity="0.5">SOLAR CELLS (between rays)</text>
+
+          <!-- HEAD — side-mounted eye sockets -->
+          <path d="M 50,175 Q 35,155 45,140 Q 55,125 80,120 L 100,120 Q 112,120 112,135 L 112,145" fill="rgba(34,211,238,0.10)" stroke="#22d3ee" stroke-width="2" filter="url(#shadow2)"/>
+          <path d="M 50,265 Q 35,285 45,300 Q 55,315 80,318 L 100,318 Q 112,318 112,305 L 112,295" fill="rgba(34,211,238,0.10)" stroke="#22d3ee" stroke-width="2" filter="url(#shadow2)"/>
+          <!-- Mineral crust on head -->
+          <path d="M 50,175 Q 35,155 45,140 Q 55,125 80,120 L 100,120 Q 112,120 112,135 L 112,145" fill="url(#mineral-tex2)" stroke="#e8dcc8" stroke-width="3" opacity="0.30"/>
+
+          <!-- Eye socket (side view — dome viewport bulging from profile) -->
+          <ellipse cx="65" cy="150" rx="18" ry="15" fill="rgba(34,211,238,0.15)" stroke="#22d3ee" stroke-width="2"/>
+          <circle cx="65" cy="150" r="6" fill="rgba(34,211,238,0.35)" stroke="#22d3ee" stroke-width="1"/>
+          <!-- 940nm NIR LED dots around eye -->
+          <circle cx="50" cy="140" r="2.5" fill="#8b0000" opacity="0.7" filter="url(#nir-glow2)"/>
+          <circle cx="48" cy="150" r="2.5" fill="#8b0000" opacity="0.7" filter="url(#nir-glow2)"/>
+          <circle cx="50" cy="160" r="2.5" fill="#8b0000" opacity="0.7" filter="url(#nir-glow2)"/>
+          <circle cx="80" cy="140" r="2.5" fill="#8b0000" opacity="0.7" filter="url(#nir-glow2)"/>
+          <!-- Dome viewport arc (bulging outward) -->
+          <path d="M 52,158 Q 42,150 52,142" fill="none" stroke="#fbbf24" stroke-width="2.5"/>
+          <text x="65" y="135" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#22d3ee">LEFT EYE</text>
+          <text x="65" y="174" text-anchor="middle" font-size="6" font-family="JetBrains Mono, monospace" fill="#fbbf24" opacity="0.6">dome + fisheye</text>
+          <text x="42" y="170" text-anchor="end" font-size="5" font-family="JetBrains Mono, monospace" fill="#8b0000" opacity="0.7">940nm</text>
+
+          <!-- Opposite eye (behind, indicated with dashed) -->
+          <ellipse cx="65" cy="290" rx="18" ry="15" fill="none" stroke="#22d3ee" stroke-width="1" stroke-dasharray="3,3" opacity="0.4"/>
+          <text x="65" y="306" text-anchor="middle" font-size="6" font-family="JetBrains Mono, monospace" fill="#22d3ee" opacity="0.4">RIGHT EYE (far side)</text>
+
+          <!-- FOV indicator (fisheye covers full hemisphere, no rotation needed) -->
+          <path d="M 42,135 Q 25,150 42,165" fill="none" stroke="#22d3ee" stroke-width="1" stroke-dasharray="3,2" opacity="0.4"/>
+          <text x="22" y="152" text-anchor="end" font-size="6" font-family="JetBrains Mono, monospace" fill="#22d3ee" opacity="0.5">190°+</text>
+
+          <!-- Pectoral fins (side flippers) -->
+          <ellipse cx="100" cy="155" rx="20" ry="8" fill="rgba(96,165,250,0.15)" stroke="#60a5fa" stroke-width="1.5" transform="rotate(-20, 100, 155)"/>
+          <ellipse cx="100" cy="285" rx="20" ry="8" fill="rgba(96,165,250,0.15)" stroke="#60a5fa" stroke-width="1.5" transform="rotate(20, 100, 285)"/>
+          <text x="75" y="138" font-size="8" font-family="JetBrains Mono, monospace" fill="#60a5fa" opacity="0.7">pectoral</text>
+
+          <!-- Head segments — enhanced opacity + mineral crust + shadow -->
+          <rect x="108" y="140" width="28" height="160" rx="3" fill="rgba(34,211,238,0.15)" stroke="#22d3ee" stroke-width="2" filter="url(#shadow2)"/>
+          <rect x="108" y="140" width="28" height="160" rx="3" fill="url(#mineral-tex2)"/>
+          <rect x="139" y="143" width="26" height="154" rx="3" fill="rgba(34,211,238,0.15)" stroke="#22d3ee" stroke-width="2" filter="url(#shadow2)"/>
+          <rect x="139" y="143" width="26" height="154" rx="3" fill="url(#mineral-tex2)"/>
+          <rect x="168" y="146" width="26" height="148" rx="3" fill="rgba(34,211,238,0.15)" stroke="#22d3ee" stroke-width="2" filter="url(#shadow2)"/>
+          <rect x="168" y="146" width="26" height="148" rx="3" fill="url(#mineral-tex2)"/>
+
+          <!-- BODY segments — enhanced + mineral -->
+          <rect x="198" y="148" width="24" height="144" rx="3" fill="rgba(52,211,153,0.15)" stroke="#34d399" stroke-width="2" filter="url(#shadow2)"/>
+          <rect x="198" y="148" width="24" height="144" rx="3" fill="url(#mineral-tex2)"/>
+          <rect x="225" y="150" width="24" height="140" rx="3" fill="rgba(52,211,153,0.15)" stroke="#34d399" stroke-width="2" filter="url(#shadow2)"/>
+          <rect x="225" y="150" width="24" height="140" rx="3" fill="url(#mineral-tex2)"/>
+          <rect x="252" y="152" width="24" height="136" rx="3" fill="rgba(52,211,153,0.15)" stroke="#34d399" stroke-width="2" filter="url(#shadow2)"/>
+          <rect x="252" y="152" width="24" height="136" rx="3" fill="url(#mineral-tex2)"/>
+          <rect x="279" y="153" width="24" height="134" rx="3" fill="rgba(52,211,153,0.15)" stroke="#34d399" stroke-width="2" filter="url(#shadow2)"/>
+          <rect x="279" y="153" width="24" height="134" rx="3" fill="url(#mineral-tex2)"/>
+          <rect x="306" y="154" width="24" height="132" rx="3" fill="rgba(52,211,153,0.14)" stroke="#34d399" stroke-width="2" filter="url(#shadow2)"/>
+          <rect x="306" y="154" width="24" height="132" rx="3" fill="url(#mineral-tex2)"/>
+          <rect x="333" y="155" width="24" height="130" rx="3" fill="rgba(52,211,153,0.14)" stroke="#34d399" stroke-width="2" filter="url(#shadow2)"/>
+          <rect x="333" y="155" width="24" height="130" rx="3" fill="url(#mineral-tex2)"/>
+          <rect x="360" y="156" width="24" height="128" rx="3" fill="rgba(52,211,153,0.14)" stroke="#34d399" stroke-width="2" filter="url(#shadow2)"/>
+          <rect x="360" y="156" width="24" height="128" rx="3" fill="url(#mineral-tex2)"/>
+
+          <!-- MID segments — enhanced + mineral -->
+          <rect x="388" y="158" width="24" height="124" rx="3" fill="rgba(251,191,36,0.12)" stroke="#fbbf24" stroke-width="2" filter="url(#shadow2)"/>
+          <rect x="388" y="158" width="24" height="124" rx="3" fill="url(#mineral-tex2)"/>
+          <rect x="415" y="160" width="24" height="120" rx="3" fill="rgba(251,191,36,0.12)" stroke="#fbbf24" stroke-width="2" filter="url(#shadow2)"/>
+          <rect x="415" y="160" width="24" height="120" rx="3" fill="url(#mineral-tex2)"/>
+          <rect x="442" y="162" width="22" height="116" rx="3" fill="rgba(251,191,36,0.12)" stroke="#fbbf24" stroke-width="2" filter="url(#shadow2)"/>
+          <rect x="442" y="162" width="22" height="116" rx="3" fill="url(#mineral-tex2)"/>
+          <rect x="467" y="164" width="22" height="112" rx="3" fill="rgba(251,191,36,0.12)" stroke="#fbbf24" stroke-width="2" filter="url(#shadow2)"/>
+          <rect x="467" y="164" width="22" height="112" rx="3" fill="url(#mineral-tex2)"/>
+          <rect x="492" y="166" width="22" height="108" rx="3" fill="rgba(251,191,36,0.11)" stroke="#fbbf24" stroke-width="2" filter="url(#shadow2)"/>
+          <rect x="492" y="166" width="22" height="108" rx="3" fill="url(#mineral-tex2)"/>
+          <rect x="517" y="168" width="22" height="104" rx="3" fill="rgba(251,191,36,0.11)" stroke="#fbbf24" stroke-width="2" filter="url(#shadow2)"/>
+          <rect x="517" y="168" width="22" height="104" rx="3" fill="url(#mineral-tex2)"/>
+          <rect x="542" y="170" width="22" height="100" rx="3" fill="rgba(251,191,36,0.10)" stroke="#fbbf24" stroke-width="2" filter="url(#shadow2)"/>
+          <rect x="542" y="170" width="22" height="100" rx="3" fill="url(#mineral-tex2)"/>
+          <rect x="567" y="172" width="22" height="96" rx="3" fill="rgba(251,191,36,0.10)" stroke="#fbbf24" stroke-width="2" filter="url(#shadow2)"/>
+          <rect x="567" y="172" width="22" height="96" rx="3" fill="url(#mineral-tex2)"/>
+          <rect x="592" y="174" width="20" height="92" rx="3" fill="rgba(251,191,36,0.10)" stroke="#fbbf24" stroke-width="2" filter="url(#shadow2)"/>
+          <rect x="592" y="174" width="20" height="92" rx="3" fill="url(#mineral-tex2)"/>
+          <rect x="615" y="176" width="20" height="88" rx="3" fill="rgba(251,191,36,0.10)" stroke="#fbbf24" stroke-width="2" filter="url(#shadow2)"/>
+          <rect x="615" y="176" width="20" height="88" rx="3" fill="url(#mineral-tex2)"/>
+
+          <!-- TAIL segments — enhanced + mineral -->
+          <rect x="638" y="180" width="18" height="80" rx="3" fill="rgba(244,114,182,0.12)" stroke="#f472b6" stroke-width="2" filter="url(#shadow2)"/>
+          <rect x="638" y="180" width="18" height="80" rx="3" fill="url(#mineral-tex2)"/>
+          <rect x="659" y="183" width="18" height="74" rx="3" fill="rgba(244,114,182,0.12)" stroke="#f472b6" stroke-width="2" filter="url(#shadow2)"/>
+          <rect x="659" y="183" width="18" height="74" rx="3" fill="url(#mineral-tex2)"/>
+          <rect x="680" y="186" width="16" height="68" rx="3" fill="rgba(244,114,182,0.11)" stroke="#f472b6" stroke-width="2" filter="url(#shadow2)"/>
+          <rect x="680" y="186" width="16" height="68" rx="3" fill="url(#mineral-tex2)"/>
+          <rect x="699" y="189" width="16" height="62" rx="3" fill="rgba(244,114,182,0.11)" stroke="#f472b6" stroke-width="2" filter="url(#shadow2)"/>
+          <rect x="699" y="189" width="16" height="62" rx="3" fill="url(#mineral-tex2)"/>
+          <rect x="718" y="192" width="14" height="56" rx="3" fill="rgba(244,114,182,0.10)" stroke="#f472b6" stroke-width="2" filter="url(#shadow2)"/>
+          <rect x="718" y="192" width="14" height="56" rx="3" fill="url(#mineral-tex2)"/>
+          <rect x="735" y="195" width="14" height="50" rx="3" fill="rgba(244,114,182,0.10)" stroke="#f472b6" stroke-width="2" filter="url(#shadow2)"/>
+          <rect x="735" y="195" width="14" height="50" rx="3" fill="url(#mineral-tex2)"/>
+          <rect x="752" y="198" width="12" height="44" rx="3" fill="rgba(244,114,182,0.09)" stroke="#f472b6" stroke-width="2"/>
+          <rect x="752" y="198" width="12" height="44" rx="3" fill="url(#mineral-tex2)"/>
+          <rect x="767" y="201" width="12" height="38" rx="3" fill="rgba(244,114,182,0.09)" stroke="#f472b6" stroke-width="2"/>
+          <rect x="767" y="201" width="12" height="38" rx="3" fill="url(#mineral-tex2)"/>
+          <rect x="782" y="204" width="10" height="32" rx="3" fill="rgba(244,114,182,0.08)" stroke="#f472b6" stroke-width="2"/>
+          <rect x="782" y="204" width="10" height="32" rx="3" fill="url(#mineral-tex2)"/>
+          <rect x="795" y="207" width="8" height="26" rx="3" fill="rgba(244,114,182,0.08)" stroke="#f472b6" stroke-width="2"/>
+          <rect x="795" y="207" width="8" height="26" rx="3" fill="url(#mineral-tex2)"/>
+
+          <!-- MINERAL ARMOR callout on mid-body segment -->
+          <line x1="350" y1="288" x2="350" y2="330" stroke="#e8dcc8" stroke-width="1" stroke-dasharray="3,2" opacity="0.6"/>
+          <rect x="290" y="330" width="120" height="20" fill="rgba(232,220,200,0.18)" stroke="#e8dcc8" stroke-width="1"/>
+          <text x="350" y="344" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#e8dcc8" font-weight="600">MINERAL ARMOR (EMA)</text>
+
+          <!-- Tether exit at tail -->
+          <line x1="803" y1="220" x2="870" y2="220" stroke="#fbbf24" stroke-width="2" stroke-dasharray="6,4"/>
+          <text x="840" y="212" font-size="9" font-family="JetBrains Mono, monospace" fill="#fbbf24" font-weight="600">TETHER</text>
+          <text x="840" y="234" font-size="8" font-family="JetBrains Mono, monospace" fill="#475569">to surface</text>
+
+          <!-- Turbine indicator in tail — enhanced -->
+          <circle cx="770" cy="220" r="8" fill="rgba(96,165,250,0.25)" stroke="#60a5fa" stroke-width="2" filter="url(#solar-glow2)"/>
+          <text x="770" y="223" text-anchor="middle" font-size="5" font-family="JetBrains Mono, monospace" fill="#60a5fa" font-weight="600">T</text>
+
+          <!-- Grip pad indicators on inner curve of tail -->
+          <line x1="680" y1="250" x2="780" y2="230" stroke="#34d399" stroke-width="1.5" stroke-dasharray="2,3" opacity="0.4"/>
+          <text x="730" y="262" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#34d399" opacity="0.5">grip pads (inner)</text>
+
+          <!-- Tendon line through tail spine -->
+          <line x1="635" y1="218" x2="795" y2="218" stroke="#fbbf24" stroke-width="0.8" stroke-dasharray="2,4" opacity="0.3"/>
+          <text x="715" y="213" text-anchor="middle" font-size="6" font-family="JetBrains Mono, monospace" fill="#fbbf24" opacity="0.3">tendon cable</text>
+
+          <!-- Ballast weights (ventral) -->
+          <rect x="250" y="296" width="60" height="10" rx="3" fill="rgba(244,114,182,0.15)" stroke="#f472b6" stroke-width="1" opacity="0.7"/>
+          <rect x="400" y="290" width="80" height="10" rx="3" fill="rgba(244,114,182,0.15)" stroke="#f472b6" stroke-width="1" opacity="0.7"/>
+          <text x="370" y="316" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#f472b6" opacity="0.6">adjustable ballast (ventral rail)</text>
+
+          <!-- Zone labels -->
+          <text x="130" y="76" font-size="11" font-family="JetBrains Mono, monospace" fill="#22d3ee" font-weight="600">HEAD</text>
+          <text x="108" y="88" font-size="8" font-family="JetBrains Mono, monospace" fill="#475569">Side-mount Eyes · Servos · LEDs</text>
+
+          <text x="290" y="76" font-size="11" font-family="JetBrains Mono, monospace" fill="#34d399" font-weight="600">BODY</text>
+          <text x="255" y="88" font-size="8" font-family="JetBrains Mono, monospace" fill="#475569">Pi 5 · IMU · Depth · PCA9685</text>
+
+          <text x="510" y="76" font-size="11" font-family="JetBrains Mono, monospace" fill="#fbbf24" font-weight="600">MID</text>
+          <text x="472" y="88" font-size="8" font-family="JetBrains Mono, monospace" fill="#475569">Battery · BEC · Buoyancy</text>
+
+          <text x="720" y="76" font-size="11" font-family="JetBrains Mono, monospace" fill="#f472b6" font-weight="600">TAIL</text>
+          <text x="685" y="88" font-size="8" font-family="JetBrains Mono, monospace" fill="#475569">Prehensile Grip · Turbine · Tether</text>
+
+          <!-- Spine label -->
+          <text x="460" y="226" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#a78bfa" opacity="0.7">── sealed spine channel ──</text>
+
+          <!-- Overall dim -->
+          <line x1="30" y1="380" x2="810" y2="380" stroke="#475569" stroke-width="1"/>
+          <line x1="30" y1="375" x2="30" y2="385" stroke="#475569" stroke-width="1"/>
+          <line x1="810" y1="375" x2="810" y2="385" stroke="#475569" stroke-width="1"/>
+          <text x="420" y="398" text-anchor="middle" font-size="10" font-family="JetBrains Mono, monospace" fill="#475569">~250–350mm total length</text>
+
+          <!-- Depth range + material -->
+          <text x="460" y="418" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#22d3ee" opacity="0.5">Operating depth: 1–10m · Fresh + Salt · EMA mineral crust · 940nm NIR stealth</text>
+        </svg>
+      </div>
+      <div class="anno-list">
+        <div class="anno"><div class="dot" style="background:#22d3ee;"></div>Head — Side-mounted eyes + 180° rotation</div>
+        <div class="anno"><div class="dot" style="background:#34d399;"></div>Body — Compute + sensors</div>
+        <div class="anno"><div class="dot" style="background:#fbbf24;"></div>Mid — Power + buoyancy</div>
+        <div class="anno"><div class="dot" style="background:#f472b6;"></div>Tail — Prehensile grip + turbine</div>
+        <div class="anno"><div class="dot" style="background:#60a5fa;"></div>Dorsal fin array</div>
+        <div class="anno"><div class="dot" style="background:#a78bfa;"></div>Sealed spine</div>
+        <div class="anno"><div class="dot" style="background:#fbbf24; opacity:0.5;"></div>Solar cells</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================= -->
+  <!-- 3. JOINTS -->
+  <!-- ======================================= -->
+  <div class="two-col">
+    <div class="diagram-card">
+      <div class="card-header">
+        <h2>03a — Gliding Joint (Intra-Segment)</h2>
+        <p>Plates slide on impact. O-ring seal at overlap prevents water ingress.</p>
+      </div>
+      <div class="card-body">
+        <div class="svg-wrap">
+          <svg viewBox="0 0 340 280" width="300" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <pattern id="g3" width="20" height="20" patternUnits="userSpaceOnUse">
+                <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#131d30" stroke-width="0.5"/>
+              </pattern>
+            </defs>
+            <rect width="340" height="280" fill="url(#g3)"/>
+
+            <rect x="40" y="60" width="120" height="70" rx="4" fill="rgba(34,211,238,0.15)" stroke="#22d3ee" stroke-width="2.5"/>
+            <polygon points="160,75 178,80 178,110 160,115" fill="rgba(34,211,238,0.18)" stroke="#22d3ee" stroke-width="2.5"/>
+
+            <rect x="178" y="68" width="120" height="70" rx="4" fill="rgba(52,211,153,0.15)" stroke="#34d399" stroke-width="2.5"/>
+
+            <!-- O-ring seal -->
+            <ellipse cx="169" cy="95" rx="3" ry="18" fill="rgba(251,191,36,0.3)" stroke="#fbbf24" stroke-width="1.5"/>
+            <text x="169" y="55" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#fbbf24">o-ring seal</text>
+
+            <text x="95" y="100" text-anchor="middle" font-size="10" font-family="JetBrains Mono, monospace" fill="#22d3ee" font-weight="600">A</text>
+            <text x="238" y="108" text-anchor="middle" font-size="10" font-family="JetBrains Mono, monospace" fill="#34d399" font-weight="600">B</text>
+
+            <text x="170" y="180" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#64748b">Slides on impact</text>
+            <text x="170" y="195" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#64748b">O-ring maintains seal</text>
+            <text x="170" y="210" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#64748b">under compression</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="diagram-card">
+      <div class="card-header">
+        <h2>03b — Pivot Joint (Inter-Segment)</h2>
+        <p>TPU flex zone between segments. Allows body articulation for swimming.</p>
+      </div>
+      <div class="card-body">
+        <div class="svg-wrap">
+          <svg viewBox="0 0 340 280" width="300" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <pattern id="g4" width="20" height="20" patternUnits="userSpaceOnUse">
+                <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#131d30" stroke-width="0.5"/>
+              </pattern>
+            </defs>
+            <rect width="340" height="280" fill="url(#g4)"/>
+
+            <rect x="40" y="60" width="95" height="110" rx="5" fill="rgba(34,211,238,0.15)" stroke="#22d3ee" stroke-width="2.5"/>
+
+            <!-- TPU flex zone -->
+            <rect x="135" y="60" width="30" height="110" rx="2" fill="rgba(251,191,36,0.15)" stroke="#fbbf24" stroke-width="2" stroke-dasharray="4,3"/>
+            <text x="150" y="118" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#fbbf24" font-weight="600">TPU</text>
+
+            <g transform="rotate(4, 165, 115)">
+              <rect x="165" y="60" width="95" height="110" rx="5" fill="rgba(52,211,153,0.15)" stroke="#34d399" stroke-width="2.5"/>
+            </g>
+
+            <path d="M 150,45 A 35,35 0 0,1 175,58" fill="none" stroke="#a78bfa" stroke-width="1.5" stroke-dasharray="3,2"/>
+            <text x="178" y="48" font-size="8" font-family="JetBrains Mono, monospace" fill="#a78bfa">~15° flex</text>
+
+            <text x="87" y="120" text-anchor="middle" font-size="10" font-family="JetBrains Mono, monospace" fill="#22d3ee" font-weight="600">Seg N</text>
+            <text x="220" y="120" text-anchor="middle" font-size="10" font-family="JetBrains Mono, monospace" fill="#34d399" font-weight="600">N+1</text>
+
+            <text x="170" y="200" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#64748b">TPU 95A living hinge</text>
+            <text x="170" y="215" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#64748b">Waterproof + flexible</text>
+            <text x="170" y="230" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#64748b">Aids undulating swim motion</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================= -->
+  <!-- 4. CAMERA HEAD — SIDE MOUNTED EYES -->
+  <!-- ======================================= -->
+  <div class="diagram-card">
+    <div class="card-header">
+      <h2>04 — Camera Head — Side-Mounted Eyes (True Seahorse Anatomy)</h2>
+      <p>Dual IMX219 cameras with 190°+ fisheye lens adapters sit in side-mounted eye sockets — like a real seahorse. Dome viewports (acrylic hemisphere) seal each socket while preserving the wide FOV. Dual pipeline: VR180 immersive stream + OpenCV stereo depth mapping from dewarped overlap zone.</p>
+    </div>
+    <div class="card-body">
+      <div class="svg-wrap">
+        <svg viewBox="0 0 900 520" width="860" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="g5" width="20" height="20" patternUnits="userSpaceOnUse">
+              <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#131d30" stroke-width="0.5"/>
+            </pattern>
+            <filter id="nir-glow4" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur in="SourceGraphic" stdDeviation="3" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+            <filter id="dome-glow4" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <rect width="900" height="520" fill="url(#g5)"/>
+
+          <!-- ========== MODE A: VR180 + DEPTH ========== -->
+          <text x="150" y="24" text-anchor="middle" font-size="11" font-family="JetBrains Mono, monospace" fill="#22d3ee" font-weight="600">MODE A — VR180 + DEPTH</text>
+          <text x="150" y="38" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#475569">fisheye stereo · immersive + depth map</text>
+
+          <!-- Head (top-down oval) -->
+          <ellipse cx="150" cy="155" rx="45" ry="75" fill="rgba(34,211,238,0.03)" stroke="#22d3ee" stroke-width="1.5"/>
+          <text x="150" y="158" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#22d3ee" opacity="0.4">HEAD</text>
+          <text x="150" y="240" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#475569">→ body</text>
+
+          <!-- Left eye socket + NIR LED ring -->
+          <circle cx="100" cy="130" r="16" fill="rgba(34,211,238,0.18)" stroke="#22d3ee" stroke-width="2.5"/>
+          <circle cx="100" cy="130" r="6" fill="#22d3ee" opacity="0.4"/>
+          <!-- 940nm NIR LEDs around left eye -->
+          <circle cx="86" cy="122" r="2.5" fill="#8b0000" opacity="0.7" filter="url(#nir-glow4)"/>
+          <circle cx="86" cy="138" r="2.5" fill="#8b0000" opacity="0.7" filter="url(#nir-glow4)"/>
+          <circle cx="100" cy="113" r="2.5" fill="#8b0000" opacity="0.7" filter="url(#nir-glow4)"/>
+          <circle cx="114" cy="122" r="2.5" fill="#8b0000" opacity="0.7" filter="url(#nir-glow4)"/>
+
+          <!-- Right eye socket + NIR LED ring -->
+          <circle cx="200" cy="130" r="16" fill="rgba(34,211,238,0.18)" stroke="#22d3ee" stroke-width="2.5"/>
+          <circle cx="200" cy="130" r="6" fill="#22d3ee" opacity="0.4"/>
+          <!-- 940nm NIR LEDs around right eye -->
+          <circle cx="186" cy="122" r="2.5" fill="#8b0000" opacity="0.7" filter="url(#nir-glow4)"/>
+          <circle cx="186" cy="138" r="2.5" fill="#8b0000" opacity="0.7" filter="url(#nir-glow4)"/>
+          <circle cx="200" cy="113" r="2.5" fill="#8b0000" opacity="0.7" filter="url(#nir-glow4)"/>
+          <circle cx="214" cy="122" r="2.5" fill="#8b0000" opacity="0.7" filter="url(#nir-glow4)"/>
+
+          <!-- FOV cones converging forward -->
+          <path d="M 100,114 L 50,50 L 130,60 Z" fill="rgba(34,211,238,0.06)" stroke="#22d3ee" stroke-width="0.8" opacity="0.5"/>
+          <path d="M 200,114 L 170,60 L 250,50 Z" fill="rgba(34,211,238,0.06)" stroke="#22d3ee" stroke-width="0.8" opacity="0.5"/>
+
+          <!-- Stereo overlap zone -->
+          <ellipse cx="150" cy="60" rx="30" ry="15" fill="rgba(34,211,238,0.12)" stroke="#22d3ee" stroke-width="1" stroke-dasharray="4,3"/>
+          <text x="150" y="47" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#22d3ee" font-weight="600">STEREO</text>
+          <text x="150" y="58" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#22d3ee">OVERLAP</text>
+
+          <!-- Baseline -->
+          <line x1="100" y1="155" x2="200" y2="155" stroke="#475569" stroke-width="1" stroke-dasharray="3,3"/>
+          <text x="150" y="170" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#475569">baseline = head width</text>
+
+          <!-- Labels -->
+          <text x="72" y="134" font-size="8" font-family="JetBrains Mono, monospace" fill="#22d3ee" font-weight="600">L</text>
+          <text x="222" y="134" font-size="8" font-family="JetBrains Mono, monospace" fill="#22d3ee" font-weight="600">R</text>
+
+          <!-- Forward arrow -->
+          <line x1="150" y1="80" x2="150" y2="45" stroke="#475569" stroke-width="1" opacity="0.4"/>
+          <text x="150" y="36" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#475569">FORWARD ↑</text>
+
+          <!-- Use case -->
+          <text x="150" y="275" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#22d3ee" opacity="0.6">VR180 IMMERSIVE + DEPTH MAPPING</text>
+          <text x="150" y="290" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#22d3ee" opacity="0.6">Primary mode · headset or phone</text>
+
+          <!-- ========== MODE B: PANORAMIC ========== -->
+          <text x="450" y="24" text-anchor="middle" font-size="11" font-family="JetBrains Mono, monospace" fill="#34d399" font-weight="600">MODE B — PANORAMIC VR</text>
+          <text x="450" y="38" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#475569">full fisheye FOV · ~330° combined</text>
+
+          <!-- Head -->
+          <ellipse cx="450" cy="155" rx="45" ry="75" fill="rgba(52,211,153,0.03)" stroke="#34d399" stroke-width="1.5"/>
+          <text x="450" y="158" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#34d399" opacity="0.4">HEAD</text>
+
+          <!-- Left eye — facing left -->
+          <circle cx="400" cy="130" r="16" fill="rgba(52,211,153,0.12)" stroke="#34d399" stroke-width="2"/>
+          <circle cx="400" cy="130" r="6" fill="#34d399" opacity="0.3"/>
+
+          <!-- Right eye — facing right -->
+          <circle cx="500" cy="130" r="16" fill="rgba(52,211,153,0.12)" stroke="#34d399" stroke-width="2"/>
+          <circle cx="500" cy="130" r="6" fill="#34d399" opacity="0.3"/>
+
+          <!-- FOV cones going wide -->
+          <path d="M 384,130 L 320,80 L 320,180 Z" fill="rgba(52,211,153,0.05)" stroke="#34d399" stroke-width="0.8" opacity="0.5"/>
+          <path d="M 516,130 L 580,80 L 580,180 Z" fill="rgba(52,211,153,0.05)" stroke="#34d399" stroke-width="0.8" opacity="0.5"/>
+
+          <!-- Forward FOV (reduced) -->
+          <path d="M 430,85 L 450,50 L 470,85" fill="none" stroke="#34d399" stroke-width="0.8" opacity="0.3" stroke-dasharray="3,3"/>
+
+          <!-- Coverage arc -->
+          <path d="M 320,130 A 130,130 0 0,1 580,130" fill="none" stroke="#34d399" stroke-width="1" stroke-dasharray="6,4" opacity="0.3"/>
+          <text x="450" y="50" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#34d399" font-weight="600">~330° COVERAGE (fisheye overlap)</text>
+
+          <!-- Labels -->
+          <text x="310" y="134" font-size="8" font-family="JetBrains Mono, monospace" fill="#34d399" font-weight="600">← L</text>
+          <text x="580" y="134" font-size="8" font-family="JetBrains Mono, monospace" fill="#34d399" font-weight="600">R →</text>
+
+          <text x="450" y="275" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#34d399" opacity="0.6">FULL SURROUND VR LOOK-AROUND</text>
+          <text x="450" y="290" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#34d399" opacity="0.6">No depth · software-only mode switch</text>
+
+          <!-- ========== MODE C: DEPTH OVERLAY ========== -->
+          <text x="750" y="24" text-anchor="middle" font-size="11" font-family="JetBrains Mono, monospace" fill="#f472b6" font-weight="600">MODE C — DEPTH OVERLAY</text>
+          <text x="750" y="38" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#475569">dewarped stereo · phone flat view</text>
+
+          <!-- Head -->
+          <ellipse cx="750" cy="155" rx="45" ry="75" fill="rgba(244,114,182,0.03)" stroke="#f472b6" stroke-width="1.5"/>
+          <text x="750" y="158" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#f472b6" opacity="0.4">HEAD</text>
+
+          <!-- Left eye — facing forward -->
+          <circle cx="700" cy="130" r="16" fill="rgba(34,211,238,0.12)" stroke="#22d3ee" stroke-width="2"/>
+          <circle cx="700" cy="130" r="6" fill="#22d3ee" opacity="0.3"/>
+
+          <!-- Right eye — facing rear -->
+          <circle cx="800" cy="170" r="16" fill="rgba(244,114,182,0.12)" stroke="#f472b6" stroke-width="2"/>
+          <circle cx="800" cy="170" r="6" fill="#f472b6" opacity="0.3"/>
+
+          <!-- Forward FOV (left eye) -->
+          <path d="M 700,114 L 660,55 L 730,65 Z" fill="rgba(34,211,238,0.06)" stroke="#22d3ee" stroke-width="0.8" opacity="0.5"/>
+          <text x="693" y="50" font-size="7" font-family="JetBrains Mono, monospace" fill="#22d3ee">FWD ↑</text>
+
+          <!-- Rear FOV (right eye) -->
+          <path d="M 800,186 L 770,245 L 840,245 Z" fill="rgba(244,114,182,0.06)" stroke="#f472b6" stroke-width="0.8" opacity="0.5"/>
+          <text x="808" y="258" font-size="7" font-family="JetBrains Mono, monospace" fill="#f472b6">REAR ↓</text>
+
+          <!-- Depth map indicator -->
+          <rect x="718" y="155" width="64" height="30" fill="rgba(244,114,182,0.15)" stroke="#f472b6" stroke-width="1"/>
+          <text x="750" y="174" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#f472b6">depth map</text>
+
+          <text x="750" y="275" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#f472b6" opacity="0.6">PHONE APP WITH DEPTH OVERLAY</text>
+          <text x="750" y="290" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#f472b6" opacity="0.6">OpenCV SGBM on dewarped region</text>
+
+          <!-- ========== FRONT VIEW — EYE SOCKET DETAIL ========== -->
+          <text x="300" y="340" text-anchor="middle" font-size="11" font-family="JetBrains Mono, monospace" fill="#fbbf24" font-weight="600">FRONT VIEW — Eye Socket Detail</text>
+          <text x="300" y="354" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#475569">dome viewport + fisheye lens in curved head wall</text>
+
+          <!-- Head front cross section -->
+          <ellipse cx="300" cy="430" rx="80" ry="55" fill="rgba(34,211,238,0.03)" stroke="#22d3ee" stroke-width="1.5"/>
+
+          <!-- Left eye socket (recessed) -->
+          <ellipse cx="225" cy="420" rx="22" ry="18" fill="rgba(34,211,238,0.08)" stroke="#22d3ee" stroke-width="1.5"/>
+          <!-- Dome viewport (curved arc bulging outward) -->
+          <path d="M 208,420 Q 195,420 225,420 Q 255,420 242,420" fill="none" stroke="#fbbf24" stroke-width="1" opacity="0"/>
+          <path d="M 208,430 Q 200,420 208,410 Q 215,404 225,404 Q 235,404 242,410 Q 250,420 242,430" fill="rgba(251,191,36,0.08)" stroke="#fbbf24" stroke-width="2"/>
+          <text x="225" y="398" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#fbbf24">dome viewport</text>
+          <!-- Fisheye lens behind dome -->
+          <circle cx="225" cy="422" r="6" fill="rgba(34,211,238,0.25)" stroke="#22d3ee" stroke-width="1"/>
+          <text x="225" y="425" text-anchor="middle" font-size="5" font-family="JetBrains Mono, monospace" fill="#22d3ee">FE</text>
+          <!-- Camera module behind -->
+          <rect x="213" y="430" width="24" height="12" rx="2" fill="rgba(34,211,238,0.15)" stroke="#22d3ee" stroke-width="1"/>
+          <text x="225" y="454" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#22d3ee">IMX219+fisheye</text>
+
+          <!-- Right eye socket -->
+          <ellipse cx="375" cy="420" rx="22" ry="18" fill="rgba(34,211,238,0.08)" stroke="#22d3ee" stroke-width="1.5"/>
+          <!-- Dome viewport (curved arc) -->
+          <path d="M 358,430 Q 350,420 358,410 Q 365,404 375,404 Q 385,404 392,410 Q 400,420 392,430" fill="rgba(251,191,36,0.08)" stroke="#fbbf24" stroke-width="2"/>
+          <text x="375" y="398" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#fbbf24">dome viewport</text>
+          <!-- Fisheye lens behind dome -->
+          <circle cx="375" cy="422" r="6" fill="rgba(34,211,238,0.25)" stroke="#22d3ee" stroke-width="1"/>
+          <text x="375" y="425" text-anchor="middle" font-size="5" font-family="JetBrains Mono, monospace" fill="#22d3ee">FE</text>
+          <rect x="363" y="430" width="24" height="12" rx="2" fill="rgba(34,211,238,0.15)" stroke="#22d3ee" stroke-width="1"/>
+          <text x="375" y="454" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#22d3ee">IMX219+fisheye</text>
+
+          <!-- Spine in center -->
+          <circle cx="300" cy="440" r="12" fill="rgba(167,139,250,0.10)" stroke="#a78bfa" stroke-width="1"/>
+          <text x="300" y="444" text-anchor="middle" font-size="6" font-family="JetBrains Mono, monospace" fill="#a78bfa">spine</text>
+
+          <!-- 940nm NIR LED ring around left dome viewport -->
+          <circle cx="208" cy="410" r="2.5" fill="#8b0000" opacity="0.7" filter="url(#nir-glow4)"/>
+          <circle cx="208" cy="430" r="2.5" fill="#8b0000" opacity="0.7" filter="url(#nir-glow4)"/>
+          <circle cx="225" cy="403" r="2.5" fill="#8b0000" opacity="0.7" filter="url(#nir-glow4)"/>
+          <circle cx="242" cy="410" r="2.5" fill="#8b0000" opacity="0.7" filter="url(#nir-glow4)"/>
+          <!-- 940nm NIR LED ring around right dome viewport -->
+          <circle cx="358" cy="410" r="2.5" fill="#8b0000" opacity="0.7" filter="url(#nir-glow4)"/>
+          <circle cx="358" cy="430" r="2.5" fill="#8b0000" opacity="0.7" filter="url(#nir-glow4)"/>
+          <circle cx="375" cy="403" r="2.5" fill="#8b0000" opacity="0.7" filter="url(#nir-glow4)"/>
+          <circle cx="392" cy="410" r="2.5" fill="#8b0000" opacity="0.7" filter="url(#nir-glow4)"/>
+
+          <!-- LED array -->
+          <circle cx="280" cy="390" r="4" fill="rgba(251,191,36,0.4)" stroke="#fbbf24" stroke-width="1"/>
+          <circle cx="300" cy="385" r="4" fill="rgba(251,191,36,0.4)" stroke="#fbbf24" stroke-width="1"/>
+          <circle cx="320" cy="390" r="4" fill="rgba(251,191,36,0.4)" stroke="#fbbf24" stroke-width="1"/>
+          <text x="300" y="378" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#fbbf24" opacity="0.6">LEDs (forehead)</text>
+
+          <!-- Dorsal up -->
+          <text x="300" y="370" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#475569">↑ dorsal</text>
+          <text x="300" y="498" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#475569">↓ ventral</text>
+
+          <!-- O-ring callout around dome -->
+          <ellipse cx="225" cy="420" rx="26" ry="22" fill="none" stroke="#fbbf24" stroke-width="0.8" stroke-dasharray="3,3" opacity="0.5"/>
+          <text x="190" y="397" font-size="7" font-family="JetBrains Mono, monospace" fill="#fbbf24" opacity="0.6">o-ring</text>
+
+          <!-- FOV indicator arcs -->
+          <path d="M 200,410 Q 170,385 160,360" fill="none" stroke="#22d3ee" stroke-width="1" stroke-dasharray="3,2" opacity="0.4"/>
+          <path d="M 250,410 Q 280,385 290,360" fill="none" stroke="#22d3ee" stroke-width="1" stroke-dasharray="3,2" opacity="0.4"/>
+          <text x="215" y="365" text-anchor="middle" font-size="6" font-family="JetBrains Mono, monospace" fill="#22d3ee" opacity="0.5">190°+ FOV</text>
+
+          <!-- NIR STEALTH callout -->
+          <rect x="590" y="355" width="270" height="28" fill="rgba(139,0,0,0.18)" stroke="#8b0000" stroke-width="1.5"/>
+          <text x="725" y="374" text-anchor="middle" font-size="10" font-family="JetBrains Mono, monospace" fill="#8b0000" font-weight="600">STEALTH: 940nm NIR — invisible to fish</text>
+
+          <!-- Notes -->
+          <text x="600" y="400" font-size="10" font-family="JetBrains Mono, monospace" fill="#475569">Dome acrylic viewport preserves</text>
+          <text x="600" y="415" font-size="10" font-family="JetBrains Mono, monospace" fill="#475569">190°+ fisheye FOV underwater.</text>
+          <text x="600" y="435" font-size="10" font-family="JetBrains Mono, monospace" fill="#475569">No rotation servo needed — fisheye</text>
+          <text x="600" y="450" font-size="10" font-family="JetBrains Mono, monospace" fill="#475569">covers full hemisphere per eye.</text>
+          <text x="600" y="470" font-size="10" font-family="JetBrains Mono, monospace" fill="#a78bfa">Dual pipeline from each camera:</text>
+          <text x="600" y="485" font-size="10" font-family="JetBrains Mono, monospace" fill="#22d3ee">  VR: fisheye → equirect → PiCam360</text>
+          <text x="600" y="500" font-size="10" font-family="JetBrains Mono, monospace" fill="#34d399">  Depth: dewarp overlap → OpenCV SGBM</text>
+          <text x="600" y="515" font-size="10" font-family="JetBrains Mono, monospace" fill="#fbbf24">  O-ring sealed dome, M12 fisheye mount</text>
+
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================= -->
+  <!-- 5. FIN PROPULSION WAVE -->
+  <!-- ======================================= -->
+  <div class="diagram-card">
+    <div class="card-header">
+      <h2>05 — Dorsal Fin Wave Propagation</h2>
+      <p>Sine wave propagates along fin ray array. 8 MG90S servo-driven carbon fiber rays connected by silicone membrane. Frequency = speed, amplitude = power, direction = forward/reverse. Silent propulsion — won't spook fish.</p>
+    </div>
+    <div class="card-body">
+      <div class="svg-wrap">
+        <svg viewBox="0 0 700 340" width="660" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="g6" width="20" height="20" patternUnits="userSpaceOnUse">
+              <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#131d30" stroke-width="0.5"/>
+            </pattern>
+            <filter id="ray-glow" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur in="SourceGraphic" stdDeviation="1.5" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+            <filter id="membrane-glow" x="-10%" y="-10%" width="120%" height="120%">
+              <feGaussianBlur in="SourceGraphic" stdDeviation="2" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+            <linearGradient id="membrane-grad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#60a5fa" stop-opacity="0.25"/>
+              <stop offset="100%" stop-color="#60a5fa" stop-opacity="0.04"/>
+            </linearGradient>
+            <linearGradient id="ridge-grad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#34d399" stop-opacity="0.25"/>
+              <stop offset="100%" stop-color="#34d399" stop-opacity="0.10"/>
+            </linearGradient>
+          </defs>
+          <rect width="700" height="340" fill="url(#g6)"/>
+
+          <!-- Dorsal ridge / body bar — tapered housing profile -->
+          <path d="M 50,195 L 50,225 L 650,225 L 650,195 L 630,188 Q 560,180 480,182 Q 400,183 300,185 Q 200,186 120,188 Z"
+                fill="url(#ridge-grad)" stroke="#34d399" stroke-width="2"/>
+          <!-- Ridge interior hatching for depth -->
+          <line x1="100" y1="200" x2="100" y2="222" stroke="#34d399" stroke-width="0.5" opacity="0.15"/>
+          <line x1="175" y1="198" x2="175" y2="222" stroke="#34d399" stroke-width="0.5" opacity="0.15"/>
+          <line x1="250" y1="196" x2="250" y2="222" stroke="#34d399" stroke-width="0.5" opacity="0.15"/>
+          <line x1="325" y1="195" x2="325" y2="222" stroke="#34d399" stroke-width="0.5" opacity="0.15"/>
+          <line x1="400" y1="195" x2="400" y2="222" stroke="#34d399" stroke-width="0.5" opacity="0.15"/>
+          <line x1="475" y1="195" x2="475" y2="222" stroke="#34d399" stroke-width="0.5" opacity="0.15"/>
+          <line x1="550" y1="194" x2="550" y2="222" stroke="#34d399" stroke-width="0.5" opacity="0.15"/>
+          <line x1="600" y1="193" x2="600" y2="222" stroke="#34d399" stroke-width="0.5" opacity="0.15"/>
+          <text x="350" y="216" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#34d399" opacity="0.4">dorsal ridge housing (32mm tall, tapered)</text>
+
+          <!-- Servo housings inside ridge (one per ray) -->
+          <rect x="88" y="196" width="24" height="22" rx="2" fill="rgba(167,139,250,0.15)" stroke="#a78bfa" stroke-width="1" opacity="0.6"/>
+          <rect x="163" y="195" width="24" height="22" rx="2" fill="rgba(167,139,250,0.15)" stroke="#a78bfa" stroke-width="1" opacity="0.6"/>
+          <rect x="238" y="194" width="24" height="22" rx="2" fill="rgba(167,139,250,0.15)" stroke="#a78bfa" stroke-width="1" opacity="0.6"/>
+          <rect x="313" y="193" width="24" height="22" rx="2" fill="rgba(167,139,250,0.15)" stroke="#a78bfa" stroke-width="1" opacity="0.6"/>
+          <rect x="388" y="193" width="24" height="22" rx="2" fill="rgba(167,139,250,0.15)" stroke="#a78bfa" stroke-width="1" opacity="0.6"/>
+          <rect x="463" y="193" width="24" height="22" rx="2" fill="rgba(167,139,250,0.15)" stroke="#a78bfa" stroke-width="1" opacity="0.6"/>
+          <rect x="538" y="192" width="24" height="22" rx="2" fill="rgba(167,139,250,0.15)" stroke="#a78bfa" stroke-width="1" opacity="0.6"/>
+          <rect x="588" y="191" width="24" height="22" rx="2" fill="rgba(167,139,250,0.15)" stroke="#a78bfa" stroke-width="1" opacity="0.6"/>
+          <!-- Servo label -->
+          <line x1="112" y1="218" x2="112" y2="238" stroke="#a78bfa" stroke-width="0.8" opacity="0.5"/>
+          <text x="112" y="248" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#a78bfa" opacity="0.7">MG90S servo</text>
+          <text x="112" y="258" text-anchor="middle" font-size="6" font-family="JetBrains Mono, monospace" fill="#a78bfa" opacity="0.5">22.5 x 12.2 x 28mm</text>
+
+          <!-- Solar cells between servos — small glowing rects -->
+          <rect x="118" y="186" width="38" height="5" rx="1" fill="rgba(251,191,36,0.35)" stroke="#fbbf24" stroke-width="0.8" opacity="0.7"/>
+          <rect x="193" y="185" width="38" height="5" rx="1" fill="rgba(251,191,36,0.35)" stroke="#fbbf24" stroke-width="0.8" opacity="0.7"/>
+          <rect x="268" y="184" width="38" height="5" rx="1" fill="rgba(251,191,36,0.35)" stroke="#fbbf24" stroke-width="0.8" opacity="0.7"/>
+          <rect x="343" y="184" width="38" height="5" rx="1" fill="rgba(251,191,36,0.35)" stroke="#fbbf24" stroke-width="0.8" opacity="0.7"/>
+          <rect x="418" y="184" width="38" height="5" rx="1" fill="rgba(251,191,36,0.35)" stroke="#fbbf24" stroke-width="0.8" opacity="0.7"/>
+          <rect x="493" y="183" width="38" height="5" rx="1" fill="rgba(251,191,36,0.35)" stroke="#fbbf24" stroke-width="0.8" opacity="0.7"/>
+          <rect x="568" y="182" width="16" height="5" rx="1" fill="rgba(251,191,36,0.35)" stroke="#fbbf24" stroke-width="0.8" opacity="0.7"/>
+          <text x="600" y="178" font-size="6" font-family="JetBrains Mono, monospace" fill="#fbbf24" opacity="0.5">solar cells</text>
+
+          <!-- Membrane fill — gradient from tips to base -->
+          <path d="M 100,98 Q 137,68 175,78 Q 212,50 250,62 Q 287,48 325,72 Q 362,60 400,92 Q 437,62 475,72 Q 512,48 550,62 Q 578,52 600,76 L 600,192 L 100,195 Z"
+                fill="url(#membrane-grad)" filter="url(#membrane-glow)"/>
+
+          <!-- Sine wave envelope (tip path) -->
+          <path d="M 100,98 Q 137,68 175,78 Q 212,50 250,62 Q 287,48 325,72 Q 362,60 400,92 Q 437,62 475,72 Q 512,48 550,62 Q 578,52 600,76"
+                fill="none" stroke="#60a5fa" stroke-width="1.5" opacity="0.5" stroke-dasharray="6,4"/>
+
+          <!-- Fin rays — tapered carbon fiber rods with servo horn base + tip cap -->
+          <!-- Ray 1 — phase 0° (neutral) -->
+          <line x1="100" y1="195" x2="100" y2="100" stroke="#60a5fa" stroke-width="3" filter="url(#ray-glow)"/>
+          <line x1="100" y1="195" x2="100" y2="100" stroke="#3b82f6" stroke-width="1.5"/>
+          <rect x="94" y="190" width="12" height="6" rx="1" fill="rgba(96,165,250,0.30)" stroke="#60a5fa" stroke-width="1"/>
+          <circle cx="100" cy="98" r="3.5" fill="#60a5fa" opacity="0.6"/>
+          <text x="100" y="90" text-anchor="middle" font-size="6" font-family="JetBrains Mono, monospace" fill="#60a5fa" opacity="0.6">0°</text>
+
+          <!-- Ray 2 — phase 45° -->
+          <line x1="175" y1="194" x2="165" y2="80" stroke="#60a5fa" stroke-width="3" filter="url(#ray-glow)"/>
+          <line x1="175" y1="194" x2="165" y2="80" stroke="#3b82f6" stroke-width="1.5"/>
+          <rect x="169" y="189" width="12" height="6" rx="1" fill="rgba(96,165,250,0.30)" stroke="#60a5fa" stroke-width="1"/>
+          <circle cx="165" cy="78" r="3.5" fill="#60a5fa" opacity="0.6"/>
+          <text x="155" y="72" text-anchor="middle" font-size="6" font-family="JetBrains Mono, monospace" fill="#60a5fa" opacity="0.6">45°</text>
+
+          <!-- Ray 3 — phase 90° (max deflection left) -->
+          <line x1="250" y1="193" x2="232" y2="64" stroke="#60a5fa" stroke-width="3" filter="url(#ray-glow)"/>
+          <line x1="250" y1="193" x2="232" y2="64" stroke="#3b82f6" stroke-width="1.5"/>
+          <rect x="244" y="188" width="12" height="6" rx="1" fill="rgba(96,165,250,0.30)" stroke="#60a5fa" stroke-width="1"/>
+          <circle cx="232" cy="62" r="3.5" fill="#60a5fa" opacity="0.7"/>
+          <text x="222" y="56" text-anchor="middle" font-size="6" font-family="JetBrains Mono, monospace" fill="#60a5fa" opacity="0.8">90° MAX</text>
+
+          <!-- Ray 4 — phase 135° -->
+          <line x1="325" y1="192" x2="315" y2="74" stroke="#60a5fa" stroke-width="3" filter="url(#ray-glow)"/>
+          <line x1="325" y1="192" x2="315" y2="74" stroke="#3b82f6" stroke-width="1.5"/>
+          <rect x="319" y="187" width="12" height="6" rx="1" fill="rgba(96,165,250,0.30)" stroke="#60a5fa" stroke-width="1"/>
+          <circle cx="315" cy="72" r="3.5" fill="#60a5fa" opacity="0.6"/>
+          <text x="305" y="66" text-anchor="middle" font-size="6" font-family="JetBrains Mono, monospace" fill="#60a5fa" opacity="0.6">135°</text>
+
+          <!-- Ray 5 — phase 180° (neutral) -->
+          <line x1="400" y1="192" x2="400" y2="94" stroke="#60a5fa" stroke-width="3" filter="url(#ray-glow)"/>
+          <line x1="400" y1="192" x2="400" y2="94" stroke="#3b82f6" stroke-width="1.5"/>
+          <rect x="394" y="187" width="12" height="6" rx="1" fill="rgba(96,165,250,0.30)" stroke="#60a5fa" stroke-width="1"/>
+          <circle cx="400" cy="92" r="3.5" fill="#60a5fa" opacity="0.6"/>
+          <text x="400" y="85" text-anchor="middle" font-size="6" font-family="JetBrains Mono, monospace" fill="#60a5fa" opacity="0.6">180°</text>
+
+          <!-- Ray 6 — phase 225° -->
+          <line x1="475" y1="192" x2="485" y2="74" stroke="#60a5fa" stroke-width="3" filter="url(#ray-glow)"/>
+          <line x1="475" y1="192" x2="485" y2="74" stroke="#3b82f6" stroke-width="1.5"/>
+          <rect x="469" y="187" width="12" height="6" rx="1" fill="rgba(96,165,250,0.30)" stroke="#60a5fa" stroke-width="1"/>
+          <circle cx="485" cy="72" r="3.5" fill="#60a5fa" opacity="0.6"/>
+          <text x="495" y="66" text-anchor="middle" font-size="6" font-family="JetBrains Mono, monospace" fill="#60a5fa" opacity="0.6">225°</text>
+
+          <!-- Ray 7 — phase 270° (max deflection right) -->
+          <line x1="550" y1="191" x2="568" y2="64" stroke="#60a5fa" stroke-width="3" filter="url(#ray-glow)"/>
+          <line x1="550" y1="191" x2="568" y2="64" stroke="#3b82f6" stroke-width="1.5"/>
+          <rect x="544" y="186" width="12" height="6" rx="1" fill="rgba(96,165,250,0.30)" stroke="#60a5fa" stroke-width="1"/>
+          <circle cx="568" cy="62" r="3.5" fill="#60a5fa" opacity="0.7"/>
+          <text x="580" y="56" text-anchor="middle" font-size="6" font-family="JetBrains Mono, monospace" fill="#60a5fa" opacity="0.8">270° MAX</text>
+
+          <!-- Ray 8 — phase 315° -->
+          <line x1="600" y1="190" x2="610" y2="78" stroke="#60a5fa" stroke-width="3" filter="url(#ray-glow)"/>
+          <line x1="600" y1="190" x2="610" y2="78" stroke="#3b82f6" stroke-width="1.5"/>
+          <rect x="594" y="185" width="12" height="6" rx="1" fill="rgba(96,165,250,0.30)" stroke="#60a5fa" stroke-width="1"/>
+          <circle cx="610" cy="76" r="3.5" fill="#60a5fa" opacity="0.6"/>
+          <text x="622" y="70" text-anchor="middle" font-size="6" font-family="JetBrains Mono, monospace" fill="#60a5fa" opacity="0.6">315°</text>
+
+          <!-- Amplitude bracket -->
+          <line x1="65" y1="62" x2="65" y2="195" stroke="#60a5fa" stroke-width="1" opacity="0.3"/>
+          <line x1="60" y1="62" x2="70" y2="62" stroke="#60a5fa" stroke-width="1" opacity="0.3"/>
+          <line x1="60" y1="195" x2="70" y2="195" stroke="#60a5fa" stroke-width="1" opacity="0.3"/>
+          <text x="55" y="130" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#60a5fa" opacity="0.5" transform="rotate(-90, 55, 130)">fin ray 25mm + ridge 32mm</text>
+
+          <!-- Servo horn detail callout (Ray 1) -->
+          <line x1="106" y1="193" x2="140" y2="175" stroke="#a78bfa" stroke-width="0.8" opacity="0.5" stroke-dasharray="2,2"/>
+          <text x="142" y="172" font-size="6" font-family="JetBrains Mono, monospace" fill="#a78bfa" opacity="0.6">servo horn</text>
+          <text x="142" y="180" font-size="6" font-family="JetBrains Mono, monospace" fill="#a78bfa" opacity="0.5">r=10mm</text>
+
+          <!-- Carbon fiber rod callout (Ray 3) -->
+          <line x1="240" y1="130" x2="275" y2="120" stroke="#60a5fa" stroke-width="0.8" opacity="0.5" stroke-dasharray="2,2"/>
+          <text x="277" y="118" font-size="6" font-family="JetBrains Mono, monospace" fill="#60a5fa" opacity="0.6">carbon fiber rod</text>
+          <text x="277" y="126" font-size="6" font-family="JetBrains Mono, monospace" fill="#60a5fa" opacity="0.5">1.5mm dia, tapered</text>
+
+          <!-- Membrane callout -->
+          <line x1="440" y1="140" x2="465" y2="135" stroke="#60a5fa" stroke-width="0.8" opacity="0.5" stroke-dasharray="2,2"/>
+          <text x="467" y="133" font-size="6" font-family="JetBrains Mono, monospace" fill="#60a5fa" opacity="0.6">silicone membrane</text>
+          <text x="467" y="141" font-size="6" font-family="JetBrains Mono, monospace" fill="#60a5fa" opacity="0.5">0.5mm, translucent</text>
+
+          <!-- Wave direction arrow -->
+          <line x1="150" y1="280" x2="550" y2="280" stroke="#fbbf24" stroke-width="2" marker-end="url(#warrow)"/>
+          <defs>
+            <marker id="warrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#fbbf24"/>
+            </marker>
+          </defs>
+          <text x="350" y="300" text-anchor="middle" font-size="10" font-family="JetBrains Mono, monospace" fill="#fbbf24" font-weight="600">WAVE PROPAGATION → THRUST FORWARD</text>
+          <text x="350" y="316" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#475569">reverse wave direction = reverse thrust</text>
+
+          <!-- Segment label -->
+          <text x="350" y="335" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#475569">segments 5, 7, 9, 11, 13, 15, 17, 19 — spacing every 2 segments</text>
+
+          <!-- Top labels -->
+          <text x="350" y="25" text-anchor="middle" font-size="10" font-family="JetBrains Mono, monospace" fill="#60a5fa" font-weight="600">8 SERVO-DRIVEN FIN RAYS</text>
+          <text x="350" y="40" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#475569">MG90S microservos · carbon fiber rays · silicone membrane · solar cell pockets between rays</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================= -->
+  <!-- 6. COMPRESSION / IMPACT -->
+  <!-- ======================================= -->
+  <div class="diagram-card">
+    <div class="card-header">
+      <h2>06 — Impact Behavior — Underwater Collision</h2>
+      <p>Bumping rocks, submerged structure, or launch impact from shore. Plates slide, spine stays sealed. Electronics and cameras protected.</p>
+    </div>
+    <div class="card-body">
+      <div class="svg-wrap">
+        <svg viewBox="0 0 700 240" width="660" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="g7" width="20" height="20" patternUnits="userSpaceOnUse">
+              <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#131d30" stroke-width="0.5"/>
+            </pattern>
+          </defs>
+          <rect width="700" height="240" fill="url(#g7)"/>
+
+          <!-- NORMAL -->
+          <text x="175" y="22" text-anchor="middle" font-size="11" font-family="JetBrains Mono, monospace" fill="#34d399" font-weight="600">NORMAL</text>
+
+          <!-- Mineral crust layer on normal segment (outer cream border) -->
+          <path d="M 98,38 L 247,38 L 247,102 L 182,102 L 182,162 L 98,162 Z" fill="none" stroke="#e8dcc8" stroke-width="3" opacity="0.35"/>
+          <path d="M 253,38 L 248,38 L 248,102 L 322,102 L 322,162 L 248,162 L 248,202 L 253,202" fill="none" stroke="#e8dcc8" stroke-width="3" opacity="0.35"/>
+          <path d="M 98,168 L 182,168 L 182,202 L 247,202 L 247,102 L 247,202 L 98,202" fill="none" stroke="#e8dcc8" stroke-width="3" opacity="0.35"/>
+          <path d="M 253,168 L 322,168 L 322,202 L 253,202" fill="none" stroke="#e8dcc8" stroke-width="3" opacity="0.35"/>
+
+          <path d="M 100,40 L 245,40 L 245,100 L 180,100 L 180,160 L 100,160 Z" fill="rgba(34,211,238,0.12)" stroke="#22d3ee" stroke-width="2"/>
+          <path d="M 255,40 L 250,40 L 250,100 L 320,100 L 320,160 L 250,160 L 250,200 L 255,200" fill="none" stroke="#34d399" stroke-width="2"/>
+          <path d="M 100,170 L 180,170 L 180,200 L 245,200 L 245,100 L 245,200 L 100,200" fill="none" stroke="#f472b6" stroke-width="2" opacity="0.8"/>
+          <path d="M 255,170 L 320,170 L 320,200 L 255,200" fill="none" stroke="#fbbf24" stroke-width="2" opacity="0.8"/>
+          <!-- Mineral crust label -->
+          <text x="175" y="36" text-anchor="middle" font-size="6" font-family="JetBrains Mono, monospace" fill="#e8dcc8" opacity="0.7">mineral crust (EMA)</text>
+
+          <!-- Dorsal fin ray on top of NORMAL segment -->
+          <line x1="175" y1="40" x2="175" y2="10" stroke="#60a5fa" stroke-width="2" opacity="0.6"/>
+          <circle cx="175" cy="8" r="2.5" fill="#60a5fa" opacity="0.5"/>
+          <rect x="168" y="40" width="14" height="6" rx="1" fill="rgba(167,139,250,0.15)" stroke="#a78bfa" stroke-width="0.8" opacity="0.5"/>
+          <text x="195" y="14" font-size="6" font-family="JetBrains Mono, monospace" fill="#60a5fa" opacity="0.5">fin ray</text>
+
+          <!-- O-ring indicators -->
+          <circle cx="248" cy="100" r="3" fill="#fbbf24" opacity="0.5"/>
+          <circle cx="248" cy="170" r="3" fill="#fbbf24" opacity="0.5"/>
+
+          <circle cx="210" cy="120" r="22" fill="rgba(167,139,250,0.10)" stroke="#a78bfa" stroke-width="1.5"/>
+          <text x="210" y="124" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#a78bfa" font-weight="600">SEALED</text>
+
+          <text x="175" y="220" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#475569">100% width</text>
+
+          <!-- ARROW -->
+          <text x="395" y="115" text-anchor="middle" font-size="28" fill="#f87171">→</text>
+          <text x="395" y="138" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#f87171">ROCK</text>
+          <text x="395" y="150" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#f87171">IMPACT</text>
+
+          <!-- COMPRESSED -->
+          <text x="565" y="22" text-anchor="middle" font-size="11" font-family="JetBrains Mono, monospace" fill="#f87171" font-weight="600">~50% COMPRESSED</text>
+
+          <!-- Cracked mineral crust on compressed segment -->
+          <path d="M 478,48 L 572,48 L 572,87 L 528,87 L 528,132 L 478,132 Z" fill="none" stroke="#e8dcc8" stroke-width="3" opacity="0.25" stroke-dasharray="8,4"/>
+          <path d="M 563,48 L 642,48 L 642,132 L 573,132 L 573,87 L 563,87" fill="none" stroke="#e8dcc8" stroke-width="3" opacity="0.25" stroke-dasharray="8,4"/>
+          <!-- Crack lines in mineral -->
+          <line x1="500" y1="48" x2="505" y2="62" stroke="#e8dcc8" stroke-width="1.5" opacity="0.5"/>
+          <line x1="505" y1="62" x2="498" y2="75" stroke="#e8dcc8" stroke-width="1.5" opacity="0.5"/>
+          <line x1="600" y1="48" x2="608" y2="58" stroke="#e8dcc8" stroke-width="1.5" opacity="0.5"/>
+          <line x1="608" y1="58" x2="603" y2="72" stroke="#e8dcc8" stroke-width="1.5" opacity="0.5"/>
+          <line x1="540" y1="132" x2="535" y2="142" stroke="#e8dcc8" stroke-width="1.5" opacity="0.4"/>
+
+          <path d="M 480,50 L 570,50 L 570,85 L 530,85 L 530,130 L 480,130 Z" fill="rgba(34,211,238,0.12)" stroke="#22d3ee" stroke-width="2"/>
+          <path d="M 565,50 L 640,50 L 640,130 L 575,130 L 575,85 L 565,85" fill="none" stroke="#34d399" stroke-width="2" opacity="0.8"/>
+          <path d="M 480,135 L 530,135 L 530,175 L 570,175 L 570,195 L 480,195 Z" fill="none" stroke="#f472b6" stroke-width="2" opacity="0.8"/>
+          <path d="M 575,135 L 640,135 L 640,195 L 565,195 L 565,175 L 575,175" fill="none" stroke="#fbbf24" stroke-width="2" opacity="0.8"/>
+
+          <circle cx="560" cy="122" r="18" fill="rgba(167,139,250,0.15)" stroke="#a78bfa" stroke-width="2"/>
+          <text x="560" y="126" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#a78bfa" font-weight="600">SAFE ✓</text>
+
+          <text x="565" y="220" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#475569">spine + o-rings intact</text>
+          <text x="565" y="234" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#e8dcc8" opacity="0.7">mineral absorbs → PETG holds</text>
+
+          <!-- Impact arrows -->
+          <defs>
+            <marker id="rarr" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#f87171"/>
+            </marker>
+          </defs>
+          <line x1="455" y1="122" x2="475" y2="122" stroke="#f87171" stroke-width="2.5" marker-end="url(#rarr)"/>
+          <line x1="665" y1="122" x2="645" y2="122" stroke="#f87171" stroke-width="2.5" marker-end="url(#rarr)"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================= -->
+  <!-- 7. BUOYANCY -->
+  <!-- ======================================= -->
+  <div class="diagram-card">
+    <div class="card-header">
+      <h2>07 — Buoyancy System — Dual Water Compensation</h2>
+      <p>MVP 1: manual adjustable ballast weights. Future: active syringe pump buoyancy engine. Saltwater = more buoyant (add weight), Freshwater = less buoyant (remove weight).</p>
+    </div>
+    <div class="card-body">
+      <div class="svg-wrap">
+        <svg viewBox="0 0 700 220" width="660" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="g8" width="20" height="20" patternUnits="userSpaceOnUse">
+              <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#131d30" stroke-width="0.5"/>
+            </pattern>
+          </defs>
+          <rect width="700" height="220" fill="url(#g8)"/>
+
+          <!-- FRESHWATER -->
+          <text x="175" y="25" text-anchor="middle" font-size="11" font-family="JetBrains Mono, monospace" fill="#34d399" font-weight="600">FRESHWATER — 1.0 g/cm³</text>
+
+          <!-- Body with thin mineral crust -->
+          <rect x="78" y="58" width="194" height="64" rx="9" fill="none" stroke="#e8dcc8" stroke-width="2" opacity="0.30"/>
+          <rect x="80" y="60" width="190" height="60" fill="rgba(52,211,153,0.18)" stroke="#34d399" stroke-width="2"/>
+          <text x="175" y="95" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#34d399">ROV body</text>
+          <!-- EMA crust label — thin -->
+          <text x="175" y="55" text-anchor="middle" font-size="6" font-family="JetBrains Mono, monospace" fill="#e8dcc8" opacity="0.7">EMA crust 0.5–1mm</text>
+
+          <!-- Small ballast -->
+          <rect x="130" y="125" width="30" height="14" rx="3" fill="rgba(244,114,182,0.25)" stroke="#f472b6" stroke-width="1.5"/>
+          <rect x="170" y="125" width="30" height="14" rx="3" fill="rgba(244,114,182,0.25)" stroke="#f472b6" stroke-width="1.5"/>
+          <text x="175" y="156" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#f472b6">light ballast</text>
+
+          <!-- Neutral buoyancy line -->
+          <line x1="60" y1="90" x2="75" y2="90" stroke="#475569" stroke-width="1" stroke-dasharray="3,3"/>
+          <text x="48" y="93" text-anchor="end" font-size="7" font-family="JetBrains Mono, monospace" fill="#475569">neutral</text>
+
+          <!-- SALTWATER -->
+          <text x="525" y="25" text-anchor="middle" font-size="11" font-family="JetBrains Mono, monospace" fill="#22d3ee" font-weight="600">SALTWATER — 1.025 g/cm³</text>
+
+          <!-- Body with thick mineral crust -->
+          <rect x="425" y="55" width="200" height="70" rx="11" fill="none" stroke="#e8dcc8" stroke-width="4" opacity="0.35"/>
+          <rect x="430" y="60" width="190" height="60" fill="rgba(34,211,238,0.18)" stroke="#22d3ee" stroke-width="2"/>
+          <text x="525" y="95" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#22d3ee">ROV body</text>
+          <!-- EMA crust label — thick -->
+          <text x="525" y="52" text-anchor="middle" font-size="6" font-family="JetBrains Mono, monospace" fill="#e8dcc8" opacity="0.7">EMA crust 1.5–2.5mm</text>
+
+          <!-- Fewer external ballast (mineral crust = integrated ballast) -->
+          <rect x="480" y="125" width="30" height="14" rx="3" fill="rgba(244,114,182,0.3)" stroke="#f472b6" stroke-width="1.5"/>
+          <rect x="520" y="125" width="30" height="14" rx="3" fill="rgba(244,114,182,0.3)" stroke="#f472b6" stroke-width="1.5"/>
+          <text x="525" y="156" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#f472b6">reduced ballast (mineral = 2.9 g/cm³)</text>
+
+          <!-- Upward arrow (more buoyant) -->
+          <line x1="420" y1="100" x2="420" y2="65" stroke="#fbbf24" stroke-width="1.5" marker-end="url(#uarr)"/>
+          <defs>
+            <marker id="uarr" markerWidth="8" markerHeight="6" refX="4" refY="6" orient="auto">
+              <polygon points="0 6, 4 0, 8 6" fill="#fbbf24"/>
+            </marker>
+          </defs>
+          <text x="420" y="58" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#fbbf24">more buoyant</text>
+
+          <!-- Mineral ballast note -->
+          <text x="350" y="183" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#e8dcc8">Mineral crust = integrated ballast · same plates, different soak time</text>
+          <!-- Future note -->
+          <text x="350" y="200" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#a78bfa">Future: Active syringe pump auto-compensates ±2.5% density difference</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================= -->
+  <!-- 08. PREHENSILE TAIL -->
+  <!-- ======================================= -->
+  <div class="diagram-card">
+    <div class="card-header">
+      <h2>08 — Prehensile Tail — Anchor-Observe-Release Cycle</h2>
+      <p>Tendon-driven curling tail grips structure for zero-power station keeping. One servo, two cables. Fail-safe: power off = slack tendon = auto-release + float to surface.</p>
+    </div>
+    <div class="card-body">
+      <div class="svg-wrap">
+        <svg viewBox="0 0 900 400" width="860" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="gt1" width="20" height="20" patternUnits="userSpaceOnUse">
+              <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#131d30" stroke-width="0.5"/>
+            </pattern>
+          </defs>
+          <rect width="900" height="400" fill="url(#gt1)"/>
+
+          <!-- STRAIGHT TAIL (transit mode) -->
+          <text x="150" y="28" text-anchor="middle" font-size="11" font-family="JetBrains Mono, monospace" fill="#60a5fa" font-weight="600">TRANSIT — Tail Straight</text>
+          <text x="150" y="42" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#475569">tendons relaxed · streamlined</text>
+
+          <!-- Body stub -->
+          <rect x="40" y="90" width="60" height="50" rx="6" fill="rgba(52,211,153,0.12)" stroke="#34d399" stroke-width="2"/>
+          <text x="70" y="120" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#34d399">body</text>
+
+          <!-- Servo at base -->
+          <rect x="100" y="98" width="24" height="34" rx="3" fill="rgba(251,191,36,0.18)" stroke="#fbbf24" stroke-width="2"/>
+          <text x="112" y="118" text-anchor="middle" font-size="6" font-family="JetBrains Mono, monospace" fill="#fbbf24">SERVO</text>
+
+          <!-- Straight tail segments — enhanced -->
+          <rect x="128" y="100" width="18" height="30" rx="2" fill="rgba(244,114,182,0.12)" stroke="#f472b6" stroke-width="2"/>
+          <rect x="149" y="102" width="16" height="26" rx="2" fill="rgba(244,114,182,0.12)" stroke="#f472b6" stroke-width="2"/>
+          <rect x="168" y="103" width="16" height="24" rx="2" fill="rgba(244,114,182,0.11)" stroke="#f472b6" stroke-width="2"/>
+          <rect x="187" y="104" width="14" height="22" rx="2" fill="rgba(244,114,182,0.11)" stroke="#f472b6" stroke-width="2"/>
+          <rect x="204" y="105" width="14" height="20" rx="2" fill="rgba(244,114,182,0.10)" stroke="#f472b6" stroke-width="2"/>
+          <rect x="221" y="106" width="12" height="18" rx="2" fill="rgba(244,114,182,0.10)" stroke="#f472b6" stroke-width="2"/>
+          <rect x="236" y="107" width="10" height="16" rx="2" fill="rgba(244,114,182,0.09)" stroke="#f472b6" stroke-width="2"/>
+
+          <!-- Tendon lines (slack) -->
+          <line x1="118" y1="105" x2="243" y2="110" stroke="#fbbf24" stroke-width="1" stroke-dasharray="4,3" opacity="0.4"/>
+          <line x1="118" y1="125" x2="243" y2="120" stroke="#fbbf24" stroke-width="1" stroke-dasharray="4,3" opacity="0.4"/>
+          <text x="180" y="88" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#fbbf24" opacity="0.5">tendons (slack)</text>
+
+          <!-- Turbine indicator at tip -->
+          <circle cx="248" cy="115" r="6" fill="rgba(96,165,250,0.15)" stroke="#60a5fa" stroke-width="1"/>
+          <text x="265" y="118" font-size="6" font-family="JetBrains Mono, monospace" fill="#60a5fa">turbine</text>
+
+          <!-- CURLED TAIL (anchored mode) -->
+          <text x="550" y="28" text-anchor="middle" font-size="11" font-family="JetBrains Mono, monospace" fill="#34d399" font-weight="600">ANCHORED — Tail Curled</text>
+          <text x="550" y="42" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#475569">tendon pulled · gripping structure</text>
+
+          <!-- Body stub -->
+          <rect x="420" y="90" width="60" height="50" rx="6" fill="rgba(52,211,153,0.12)" stroke="#34d399" stroke-width="2"/>
+          <text x="450" y="120" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#34d399">body</text>
+
+          <!-- Servo (active) -->
+          <rect x="480" y="98" width="24" height="34" rx="3" fill="rgba(251,191,36,0.25)" stroke="#fbbf24" stroke-width="2.5"/>
+          <text x="492" y="118" text-anchor="middle" font-size="6" font-family="JetBrains Mono, monospace" fill="#fbbf24">PULL</text>
+
+          <!-- Curled tail segments — enhanced -->
+          <rect x="508" y="100" width="18" height="30" rx="2" fill="rgba(244,114,182,0.12)" stroke="#f472b6" stroke-width="2"/>
+          <rect x="528" y="108" width="16" height="28" rx="2" fill="rgba(244,114,182,0.12)" stroke="#f472b6" stroke-width="2" transform="rotate(15, 536, 122)"/>
+          <rect x="545" y="125" width="16" height="24" rx="2" fill="rgba(244,114,182,0.11)" stroke="#f472b6" stroke-width="2" transform="rotate(35, 553, 137)"/>
+          <rect x="555" y="150" width="14" height="22" rx="2" fill="rgba(244,114,182,0.11)" stroke="#f472b6" stroke-width="2" transform="rotate(60, 562, 161)"/>
+          <rect x="553" y="176" width="14" height="20" rx="2" fill="rgba(244,114,182,0.10)" stroke="#f472b6" stroke-width="2" transform="rotate(90, 560, 186)"/>
+          <rect x="540" y="195" width="12" height="18" rx="2" fill="rgba(244,114,182,0.10)" stroke="#f472b6" stroke-width="2" transform="rotate(120, 546, 204)"/>
+          <rect x="520" y="203" width="10" height="16" rx="2" fill="rgba(244,114,182,0.09)" stroke="#f472b6" stroke-width="2" transform="rotate(150, 525, 211)"/>
+
+          <!-- Grip target — submerged branch -->
+          <line x1="490" y1="200" x2="580" y2="165" stroke="#64748b" stroke-width="6" stroke-linecap="round" opacity="0.4"/>
+          <line x1="540" y1="180" x2="570" y2="210" stroke="#64748b" stroke-width="4" stroke-linecap="round" opacity="0.3"/>
+          <text x="595" y="165" font-size="8" font-family="JetBrains Mono, monospace" fill="#64748b">submerged</text>
+          <text x="595" y="177" font-size="8" font-family="JetBrains Mono, monospace" fill="#64748b">branch</text>
+
+          <!-- Grip pad indicators -->
+          <path d="M 522,196 Q 535,220 548,200" fill="none" stroke="#34d399" stroke-width="2" opacity="0.6"/>
+          <text x="535" y="238" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#34d399">grip pads (ridged TPU)</text>
+
+          <!-- FSR sensor at tip -->
+          <circle cx="515" cy="210" r="5" fill="rgba(167,139,250,0.3)" stroke="#a78bfa" stroke-width="1.5"/>
+          <text x="500" y="225" text-anchor="end" font-size="7" font-family="JetBrains Mono, monospace" fill="#a78bfa">FSR (touch)</text>
+
+          <!-- Tendon line (taut) -->
+          <path d="M 498,105 Q 530,110 548,135 Q 560,160 555,185 Q 545,205 520,210" fill="none" stroke="#fbbf24" stroke-width="1.5" opacity="0.6"/>
+          <text x="575" y="140" font-size="7" font-family="JetBrains Mono, monospace" fill="#fbbf24">tendon (taut)</text>
+
+          <!-- FAIL-SAFE diagram -->
+          <text x="780" y="28" text-anchor="middle" font-size="11" font-family="JetBrains Mono, monospace" fill="#f87171" font-weight="600">FAIL-SAFE</text>
+          <text x="780" y="42" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#475569">power off = auto release</text>
+
+          <!-- Simple diagram -->
+          <rect x="740" y="90" width="80" height="40" fill="rgba(244,114,182,0.18)" stroke="#f472b6" stroke-width="2"/>
+          <text x="780" y="114" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#f472b6">seahorse</text>
+
+          <!-- Arrow up -->
+          <line x1="780" y1="85" x2="780" y2="55" stroke="#34d399" stroke-width="2"/>
+          <polygon points="774,58 780,48 786,58" fill="#34d399"/>
+          <text x="780" y="44" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#34d399" font-weight="600">FLOAT ↑</text>
+
+          <!-- Water surface -->
+          <path d="M 730,38 Q 745,34 760,38 T 800,38 T 830,38" fill="none" stroke="#22d3ee" stroke-width="1" opacity="0.3"/>
+
+          <text x="780" y="150" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#475569">Power loss →</text>
+          <text x="780" y="162" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#475569">Servo de-energizes →</text>
+          <text x="780" y="174" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#475569">Tendon goes slack →</text>
+          <text x="780" y="186" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#475569">Tail uncurls →</text>
+          <text x="780" y="198" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#34d399" font-weight="600">Positive buoyancy →</text>
+          <text x="780" y="210" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#34d399" font-weight="600">Float to surface ✓</text>
+
+          <!-- Behavior loop at bottom -->
+          <text x="450" y="290" text-anchor="middle" font-size="11" font-family="JetBrains Mono, monospace" fill="#a78bfa" font-weight="600">PATROL BEHAVIOR LOOP</text>
+
+          <!-- Loop arrows — solid fill labels -->
+          <rect x="100" y="310" width="100" height="40" fill="rgba(96,165,250,0.18)" stroke="#60a5fa" stroke-width="1"/>
+          <text x="150" y="334" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#60a5fa" font-weight="600">TRANSIT</text>
+
+          <text x="220" y="334" font-size="14" fill="#475569">→</text>
+
+          <rect x="240" y="310" width="100" height="40" fill="rgba(52,211,153,0.18)" stroke="#34d399" stroke-width="1"/>
+          <text x="290" y="334" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#34d399" font-weight="600">APPROACH</text>
+
+          <text x="360" y="334" font-size="14" fill="#475569">→</text>
+
+          <rect x="380" y="310" width="100" height="40" fill="rgba(251,191,36,0.18)" stroke="#fbbf24" stroke-width="1"/>
+          <text x="430" y="334" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#fbbf24" font-weight="600">ANCHOR</text>
+
+          <text x="500" y="334" font-size="14" fill="#475569">→</text>
+
+          <rect x="520" y="310" width="100" height="40" fill="rgba(34,211,238,0.18)" stroke="#22d3ee" stroke-width="1"/>
+          <text x="570" y="334" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#22d3ee" font-weight="600">PATROL</text>
+
+          <text x="640" y="334" font-size="14" fill="#475569">→</text>
+
+          <rect x="660" y="310" width="100" height="40" fill="rgba(244,114,182,0.18)" stroke="#f472b6" stroke-width="1"/>
+          <text x="710" y="334" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#f472b6" font-weight="600">RELEASE</text>
+
+          <!-- Loop back arrow -->
+          <path d="M 760,330 Q 790,330 790,370 Q 790,385 450,385 Q 80,385 80,360 Q 80,330 100,330" fill="none" stroke="#475569" stroke-width="1" stroke-dasharray="4,4"/>
+          <text x="450" y="380" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#475569">repeat at next structure</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================= -->
+  <!-- 09. ENERGY HARVESTING LAYOUT -->
+  <!-- ======================================= -->
+  <div class="diagram-card">
+    <div class="card-header">
+      <h2>09 — Energy Harvesting — Solar + Hydro Turbine Layout</h2>
+      <p>Solar cells between dorsal fin rays. Micro turbine in tail funnel. When anchored in current, tail simultaneously grips AND funnels water through the generator. MPPT controller manages both inputs.</p>
+    </div>
+    <div class="card-body">
+      <div class="svg-wrap">
+        <svg viewBox="0 0 800 300" width="760" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="gt2" width="20" height="20" patternUnits="userSpaceOnUse">
+              <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#131d30" stroke-width="0.5"/>
+            </pattern>
+            <filter id="solar-glow9" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur in="SourceGraphic" stdDeviation="2" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <rect width="800" height="300" fill="url(#gt2)"/>
+
+          <!-- Sun rays -->
+          <text x="350" y="20" text-anchor="middle" font-size="12" font-family="JetBrains Mono, monospace" fill="#fbbf24" opacity="0.5">SUN</text>
+          <line x1="350" y1="28" x2="350" y2="55" stroke="#fbbf24" stroke-width="1" stroke-dasharray="3,3" opacity="0.3"/>
+          <line x1="320" y1="28" x2="310" y2="55" stroke="#fbbf24" stroke-width="1" stroke-dasharray="3,3" opacity="0.3"/>
+          <line x1="380" y1="28" x2="390" y2="55" stroke="#fbbf24" stroke-width="1" stroke-dasharray="3,3" opacity="0.3"/>
+          <text x="350" y="50" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#fbbf24" opacity="0.4">40-60% at 1-2m depth</text>
+
+          <!-- Water surface -->
+          <path d="M 0,60 Q 30,55 60,60 T 120,60 T 180,60 T 240,60 T 300,60 T 360,60 T 420,60 T 480,60 T 540,60 T 600,60 T 660,60 T 720,60 T 800,60" fill="none" stroke="#22d3ee" stroke-width="1" opacity="0.2"/>
+
+          <!-- Body bar (dorsal view - top down) — enhanced -->
+          <rect x="100" y="100" width="500" height="50" fill="rgba(52,211,153,0.15)" stroke="#34d399" stroke-width="2"/>
+
+          <!-- Solar cells between fin rays (dorsal surface) — with glow -->
+          <rect x="180" y="88" width="40" height="12" rx="2" fill="rgba(251,191,36,0.30)" stroke="#fbbf24" stroke-width="1.5" filter="url(#solar-glow9)"/>
+          <rect x="240" y="88" width="40" height="12" rx="2" fill="rgba(251,191,36,0.30)" stroke="#fbbf24" stroke-width="1.5" filter="url(#solar-glow9)"/>
+          <rect x="300" y="88" width="40" height="12" rx="2" fill="rgba(251,191,36,0.30)" stroke="#fbbf24" stroke-width="1.5" filter="url(#solar-glow9)"/>
+          <rect x="360" y="88" width="40" height="12" rx="2" fill="rgba(251,191,36,0.30)" stroke="#fbbf24" stroke-width="1.5" filter="url(#solar-glow9)"/>
+          <rect x="420" y="88" width="40" height="12" rx="2" fill="rgba(251,191,36,0.30)" stroke="#fbbf24" stroke-width="1.5" filter="url(#solar-glow9)"/>
+
+          <!-- Fin rays — 8 rays with tapered rods + tip caps (top-down view shows them extending upward) -->
+          <line x1="150" y1="100" x2="150" y2="72" stroke="#60a5fa" stroke-width="2.5" opacity="0.6"/>
+          <circle cx="150" cy="70" r="2.5" fill="#60a5fa" opacity="0.5"/>
+          <line x1="210" y1="100" x2="210" y2="72" stroke="#60a5fa" stroke-width="2.5" opacity="0.6"/>
+          <circle cx="210" cy="70" r="2.5" fill="#60a5fa" opacity="0.5"/>
+          <line x1="270" y1="100" x2="270" y2="72" stroke="#60a5fa" stroke-width="2.5" opacity="0.6"/>
+          <circle cx="270" cy="70" r="2.5" fill="#60a5fa" opacity="0.5"/>
+          <line x1="330" y1="100" x2="330" y2="72" stroke="#60a5fa" stroke-width="2.5" opacity="0.6"/>
+          <circle cx="330" cy="70" r="2.5" fill="#60a5fa" opacity="0.5"/>
+          <line x1="390" y1="100" x2="390" y2="72" stroke="#60a5fa" stroke-width="2.5" opacity="0.6"/>
+          <circle cx="390" cy="70" r="2.5" fill="#60a5fa" opacity="0.5"/>
+          <line x1="450" y1="100" x2="450" y2="72" stroke="#60a5fa" stroke-width="2.5" opacity="0.6"/>
+          <circle cx="450" cy="70" r="2.5" fill="#60a5fa" opacity="0.5"/>
+          <line x1="510" y1="100" x2="510" y2="72" stroke="#60a5fa" stroke-width="2.5" opacity="0.6"/>
+          <circle cx="510" cy="70" r="2.5" fill="#60a5fa" opacity="0.5"/>
+          <line x1="560" y1="100" x2="560" y2="75" stroke="#60a5fa" stroke-width="2.5" opacity="0.6"/>
+          <circle cx="560" cy="73" r="2.5" fill="#60a5fa" opacity="0.5"/>
+          <!-- Membrane between ray tips -->
+          <path d="M 150,70 L 210,70 L 270,70 L 330,70 L 390,70 L 450,70 L 510,70 L 560,73" fill="none" stroke="#60a5fa" stroke-width="1" opacity="0.3"/>
+          <text x="350" y="64" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#60a5fa" opacity="0.5">8 FIN RAYS (seg 5-19)</text>
+
+          <!-- Labels -->
+          <text x="350" y="82" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#fbbf24" font-weight="600">SOLAR CELLS (between fin rays)</text>
+          <text x="520" y="82" font-size="7" font-family="JetBrains Mono, monospace" fill="#fbbf24" opacity="0.5">~0.5-1W total</text>
+
+          <!-- Tail section with turbine — enhanced -->
+          <path d="M 600,108 L 700,118 L 700,132 L 600,142 Z" fill="rgba(244,114,182,0.10)" stroke="#f472b6" stroke-width="2"/>
+
+          <!-- Turbine inside tail — with glow -->
+          <circle cx="660" cy="125" r="12" fill="rgba(96,165,250,0.22)" stroke="#60a5fa" stroke-width="2.5" filter="url(#solar-glow9)"/>
+          <line x1="654" y1="118" x2="666" y2="132" stroke="#60a5fa" stroke-width="1.5"/>
+          <line x1="666" y1="118" x2="654" y2="132" stroke="#60a5fa" stroke-width="1.5"/>
+
+          <!-- Water flow through tail -->
+          <line x1="710" y1="122" x2="740" y2="122" stroke="#22d3ee" stroke-width="1.5" opacity="0.4"/>
+          <line x1="710" y1="128" x2="740" y2="128" stroke="#22d3ee" stroke-width="1.5" opacity="0.4"/>
+          <text x="750" y="118" font-size="7" font-family="JetBrains Mono, monospace" fill="#22d3ee" opacity="0.5">water</text>
+          <text x="750" y="128" font-size="7" font-family="JetBrains Mono, monospace" fill="#22d3ee" opacity="0.5">flow →</text>
+
+          <text x="660" y="108" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#60a5fa" font-weight="600">TURBINE</text>
+          <text x="660" y="150" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#60a5fa" opacity="0.6">~100-200mW in current</text>
+
+          <!-- Head section -->
+          <ellipse cx="90" cy="125" rx="30" ry="30" fill="rgba(34,211,238,0.03)" stroke="#22d3ee" stroke-width="1.5"/>
+          <text x="90" y="128" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#22d3ee" opacity="0.4">HEAD</text>
+
+          <!-- MPPT Controller block -->
+          <rect x="260" y="165" width="140" height="45" fill="rgba(167,139,250,0.15)" stroke="#a78bfa" stroke-width="1.5"/>
+          <text x="330" y="183" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#a78bfa" font-weight="600">MPPT CONTROLLER</text>
+          <text x="330" y="198" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#a78bfa" opacity="0.6">BQ25570 · manages both inputs</text>
+
+          <!-- Wiring from solar to MPPT -->
+          <line x1="310" y1="100" x2="310" y2="165" stroke="#fbbf24" stroke-width="1" stroke-dasharray="3,3" opacity="0.5"/>
+          <text x="305" y="140" text-anchor="end" font-size="7" font-family="JetBrains Mono, monospace" fill="#fbbf24" opacity="0.5">solar in</text>
+
+          <!-- Wiring from turbine to MPPT -->
+          <line x1="660" y1="137" x2="660" y2="188" stroke="#60a5fa" stroke-width="1" stroke-dasharray="3,3" opacity="0.5"/>
+          <line x1="660" y1="188" x2="400" y2="188" stroke="#60a5fa" stroke-width="1" stroke-dasharray="3,3" opacity="0.5"/>
+          <text x="530" y="182" font-size="7" font-family="JetBrains Mono, monospace" fill="#60a5fa" opacity="0.5">turbine in</text>
+
+          <!-- Battery -->
+          <rect x="280" y="230" width="100" height="35" fill="rgba(244,114,182,0.18)" stroke="#f472b6" stroke-width="1.5"/>
+          <text x="330" y="250" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#f472b6" font-weight="600">2S LiPo</text>
+          <text x="330" y="260" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#f472b6" opacity="0.6">2200mAh</text>
+
+          <!-- MPPT to battery -->
+          <line x1="330" y1="210" x2="330" y2="230" stroke="#a78bfa" stroke-width="1.5" opacity="0.5"/>
+          <text x="345" y="224" font-size="7" font-family="JetBrains Mono, monospace" fill="#a78bfa" opacity="0.5">trickle charge</text>
+
+          <!-- Energy math — enhanced -->
+          <rect x="480" y="225" width="260" height="72" fill="rgba(52,211,153,0.18)" stroke="#34d399" stroke-width="1.5"/>
+          <text x="610" y="244" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#34d399" font-weight="600">PATROL MODE ENERGY MATH</text>
+          <text x="610" y="258" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#475569">Draw: ~2-3W (incl. 940nm NIR ~0.2W)</text>
+          <text x="610" y="272" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#475569">Harvest: ~0.5-1.2W · Net: ~1-2W</text>
+          <text x="610" y="285" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#475569">→ 8-12hr+ runtime</text>
+          <text x="610" y="295" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#34d399" font-weight="600">Ideal conditions: near energy-neutral ✓</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================= -->
+  <!-- 10. MINERAL ARMOR (EMA) SYSTEM -->
+  <!-- ======================================= -->
+  <div class="diagram-card">
+    <div class="card-header">
+      <h2>10 — Mineral Armor — Electrochemical Mineral Accretion (EMA)</h2>
+      <p>Biorock-inspired ceramic armor. Low-voltage DC current through conductive-coated PETG plates in mineral electrolyte deposits aragonite (CaCO₃) / brucite (Mg(OH)₂) ceramic crust. Self-healing by re-soaking. Mohs hardness 3.5–4. Density 2.9 g/cm³ doubles as integrated ballast.</p>
+    </div>
+    <div class="card-body">
+      <div class="svg-wrap">
+        <svg viewBox="0 0 900 480" width="860" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="g10" width="20" height="20" patternUnits="userSpaceOnUse">
+              <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#131d30" stroke-width="0.5"/>
+            </pattern>
+            <pattern id="mineral-tex10" width="4" height="4" patternUnits="userSpaceOnUse">
+              <circle cx="1" cy="1" r="0.6" fill="#e8dcc8" opacity="0.20"/>
+              <circle cx="3" cy="3" r="0.4" fill="#d4c4a8" opacity="0.15"/>
+            </pattern>
+            <filter id="crust-glow" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur in="SourceGraphic" stdDeviation="1.5" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <rect width="900" height="480" fill="url(#g10)"/>
+
+          <!-- ========== LEFT: PLATE WALL CROSS-SECTION ========== -->
+          <text x="200" y="28" text-anchor="middle" font-size="11" font-family="JetBrains Mono, monospace" fill="#e8dcc8" font-weight="600">PLATE WALL CROSS-SECTION</text>
+          <text x="200" y="42" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#475569">layers from core to surface</text>
+
+          <!-- PETG Core layer -->
+          <rect x="100" y="70" width="200" height="80" fill="rgba(34,211,238,0.18)" stroke="#22d3ee" stroke-width="2"/>
+          <text x="200" y="115" text-anchor="middle" font-size="10" font-family="JetBrains Mono, monospace" fill="#22d3ee" font-weight="600">PETG CORE</text>
+          <text x="200" y="130" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#22d3ee" opacity="0.6">2.0 mm wall · structural</text>
+
+          <!-- Conductive coat layer (thin) -->
+          <rect x="96" y="66" width="208" height="88" rx="6" fill="none" stroke="#a78bfa" stroke-width="2" stroke-dasharray="4,2"/>
+          <text x="88" y="110" text-anchor="end" font-size="7" font-family="JetBrains Mono, monospace" fill="#a78bfa">conductive</text>
+          <text x="88" y="120" text-anchor="end" font-size="7" font-family="JetBrains Mono, monospace" fill="#a78bfa">coat ~20μm</text>
+
+          <!-- Mineral crust layer (outer) -->
+          <rect x="88" y="58" width="224" height="104" rx="10" fill="url(#mineral-tex10)" stroke="#e8dcc8" stroke-width="3.5" filter="url(#crust-glow)"/>
+          <text x="200" y="55" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#e8dcc8" font-weight="600">MINERAL CRUST (EMA)</text>
+          <text x="200" y="175" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#e8dcc8" opacity="0.7">0.5–2.5 mm aragonite / brucite</text>
+
+          <!-- Dimension arrows -->
+          <line x1="72" y1="70" x2="72" y2="150" stroke="#22d3ee" stroke-width="1" opacity="0.5"/>
+          <line x1="68" y1="70" x2="76" y2="70" stroke="#22d3ee" stroke-width="1" opacity="0.5"/>
+          <line x1="68" y1="150" x2="76" y2="150" stroke="#22d3ee" stroke-width="1" opacity="0.5"/>
+          <text x="66" y="115" text-anchor="end" font-size="7" font-family="JetBrains Mono, monospace" fill="#22d3ee" opacity="0.5">2mm</text>
+
+          <line x1="330" y1="58" x2="330" y2="162" stroke="#e8dcc8" stroke-width="1" opacity="0.5"/>
+          <line x1="326" y1="58" x2="334" y2="58" stroke="#e8dcc8" stroke-width="1" opacity="0.5"/>
+          <line x1="326" y1="162" x2="334" y2="162" stroke="#e8dcc8" stroke-width="1" opacity="0.5"/>
+          <text x="338" y="115" font-size="7" font-family="JetBrains Mono, monospace" fill="#e8dcc8" opacity="0.5">total</text>
+          <text x="338" y="125" font-size="7" font-family="JetBrains Mono, monospace" fill="#e8dcc8" opacity="0.5">2.5–4.5mm</text>
+
+          <!-- Material properties callout boxes -->
+          <rect x="60" y="195" width="130" height="60" fill="rgba(232,220,200,0.15)" stroke="#e8dcc8" stroke-width="1"/>
+          <text x="125" y="212" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#e8dcc8" font-weight="600">HARDNESS</text>
+          <text x="125" y="226" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#e8dcc8">Mohs 3.5–4</text>
+          <text x="125" y="240" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#475569">aragonite ceramic</text>
+
+          <rect x="210" y="195" width="130" height="60" fill="rgba(232,220,200,0.15)" stroke="#e8dcc8" stroke-width="1"/>
+          <text x="275" y="212" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#e8dcc8" font-weight="600">DENSITY</text>
+          <text x="275" y="226" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#e8dcc8">2.9 g/cm³</text>
+          <text x="275" y="240" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#475569">integrated ballast</text>
+
+          <rect x="60" y="265" width="130" height="60" fill="rgba(232,220,200,0.15)" stroke="#e8dcc8" stroke-width="1"/>
+          <text x="125" y="282" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#e8dcc8" font-weight="600">UV RESISTANCE</text>
+          <text x="125" y="296" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#e8dcc8">Excellent</text>
+          <text x="125" y="310" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#475569">natural mineral</text>
+
+          <rect x="210" y="265" width="130" height="60" fill="rgba(232,220,200,0.15)" stroke="#e8dcc8" stroke-width="1"/>
+          <text x="275" y="282" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#e8dcc8" font-weight="600">SELF-HEALING</text>
+          <text x="275" y="296" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#34d399">Re-soak to repair</text>
+          <text x="275" y="310" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#475569">sacrificial armor</text>
+
+          <!-- ========== RIGHT: BEFORE/AFTER ========== -->
+          <text x="600" y="28" text-anchor="middle" font-size="11" font-family="JetBrains Mono, monospace" fill="#e8dcc8" font-weight="600">BEFORE / AFTER MINERALIZATION</text>
+
+          <!-- BEFORE — bare plate -->
+          <text x="500" y="60" text-anchor="middle" font-size="10" font-family="JetBrains Mono, monospace" fill="#22d3ee" font-weight="600">BARE PLATE</text>
+          <rect x="460" y="75" width="80" height="120" fill="rgba(34,211,238,0.15)" stroke="#22d3ee" stroke-width="2"/>
+          <text x="500" y="140" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#22d3ee" opacity="0.5">PETG</text>
+          <text x="500" y="210" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#475569">smooth</text>
+          <text x="500" y="222" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#475569">UV vulnerable</text>
+
+          <!-- Arrow -->
+          <text x="590" y="140" text-anchor="middle" font-size="20" fill="#e8dcc8" opacity="0.5">→</text>
+          <text x="590" y="158" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#e8dcc8" opacity="0.5">48–168hr</text>
+          <text x="590" y="168" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#e8dcc8" opacity="0.5">soak</text>
+
+          <!-- AFTER — mineralized plate -->
+          <text x="700" y="60" text-anchor="middle" font-size="10" font-family="JetBrains Mono, monospace" fill="#e8dcc8" font-weight="600">MINERALIZED</text>
+          <!-- Outer mineral crust -->
+          <rect x="650" y="68" width="100" height="134" rx="10" fill="url(#mineral-tex10)" stroke="#e8dcc8" stroke-width="4" filter="url(#crust-glow)"/>
+          <!-- Inner PETG core -->
+          <rect x="660" y="78" width="80" height="114" rx="5" fill="rgba(34,211,238,0.12)" stroke="#22d3ee" stroke-width="1.5"/>
+          <text x="700" y="140" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#22d3ee" opacity="0.5">PETG</text>
+          <text x="700" y="152" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#e8dcc8">+ mineral</text>
+          <text x="700" y="210" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#e8dcc8">armored</text>
+          <text x="700" y="222" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#e8dcc8">UV proof</text>
+          <text x="700" y="234" text-anchor="middle" font-size="8" font-family="JetBrains Mono, monospace" fill="#e8dcc8">ballasted</text>
+
+          <!-- ========== BOTTOM: ELECTROLYTE BATH SCHEMATIC ========== -->
+          <text x="450" y="280" text-anchor="middle" font-size="11" font-family="JetBrains Mono, monospace" fill="#a78bfa" font-weight="600">ELECTROLYTE BATH — EMA DEPOSITION</text>
+          <text x="450" y="294" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#475569">low-voltage DC in mineral electrolyte</text>
+
+          <!-- Tank outline -->
+          <rect x="350" y="310" width="380" height="120" fill="rgba(34,211,238,0.10)" stroke="#22d3ee" stroke-width="2"/>
+
+          <!-- Water fill hint -->
+          <rect x="352" y="330" width="376" height="98" fill="rgba(34,211,238,0.08)"/>
+          <text x="540" y="420" font-size="7" font-family="JetBrains Mono, monospace" fill="#22d3ee" opacity="0.3">mineral electrolyte</text>
+
+          <!-- Anode (Ti mesh) — left side -->
+          <rect x="380" y="325" width="12" height="90" rx="2" fill="rgba(167,139,250,0.15)" stroke="#a78bfa" stroke-width="2"/>
+          <text x="386" y="322" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#a78bfa">ANODE</text>
+          <text x="386" y="427" text-anchor="middle" font-size="6" font-family="JetBrains Mono, monospace" fill="#a78bfa" opacity="0.6">Ti mesh</text>
+          <text x="370" y="370" text-anchor="end" font-size="6" font-family="JetBrains Mono, monospace" fill="#a78bfa" opacity="0.5">+</text>
+
+          <!-- Cathode (PETG plate) — center -->
+          <rect x="520" y="325" width="40" height="90" rx="4" fill="rgba(34,211,238,0.10)" stroke="#22d3ee" stroke-width="2"/>
+          <text x="540" y="322" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#22d3ee">CATHODE</text>
+          <text x="540" y="375" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#22d3ee" opacity="0.7">plate</text>
+          <!-- Mineral forming on cathode surface -->
+          <rect x="516" y="321" width="48" height="98" rx="6" fill="url(#mineral-tex10)" stroke="#e8dcc8" stroke-width="2" opacity="0.5"/>
+          <text x="540" y="427" text-anchor="middle" font-size="6" font-family="JetBrains Mono, monospace" fill="#e8dcc8" opacity="0.6">mineral forming</text>
+
+          <!-- Second anode (Ti mesh) — right side -->
+          <rect x="690" y="325" width="12" height="90" rx="2" fill="rgba(167,139,250,0.15)" stroke="#a78bfa" stroke-width="2"/>
+          <text x="696" y="322" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#a78bfa">ANODE</text>
+          <text x="696" y="427" text-anchor="middle" font-size="6" font-family="JetBrains Mono, monospace" fill="#a78bfa" opacity="0.6">Ti mesh</text>
+          <text x="710" y="370" font-size="6" font-family="JetBrains Mono, monospace" fill="#a78bfa" opacity="0.5">+</text>
+
+          <!-- DC Supply -->
+          <rect x="460" y="440" width="160" height="30" fill="rgba(251,191,36,0.18)" stroke="#fbbf24" stroke-width="1.5"/>
+          <text x="540" y="460" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#fbbf24" font-weight="600">DC SUPPLY — 6V / 2 A/m²</text>
+
+          <!-- Wires from supply to electrodes -->
+          <line x1="490" y1="440" x2="386" y2="418" stroke="#fbbf24" stroke-width="1" stroke-dasharray="4,3" opacity="0.5"/>
+          <line x1="590" y1="440" x2="696" y2="418" stroke="#fbbf24" stroke-width="1" stroke-dasharray="4,3" opacity="0.5"/>
+          <line x1="540" y1="440" x2="540" y2="418" stroke="#22d3ee" stroke-width="1" stroke-dasharray="4,3" opacity="0.5"/>
+          <text x="540" y="475" text-anchor="middle" font-size="7" font-family="JetBrains Mono, monospace" fill="#475569">−</text>
+
+          <!-- ========== BOTTOM-LEFT: NOTES ========== -->
+          <text x="60" y="360" font-size="9" font-family="JetBrains Mono, monospace" fill="#34d399" font-weight="600">KEY ADVANTAGES:</text>
+          <text x="60" y="378" font-size="8" font-family="JetBrains Mono, monospace" fill="#475569">• Sacrificial armor — re-grow by re-soaking</text>
+          <text x="60" y="393" font-size="8" font-family="JetBrains Mono, monospace" fill="#475569">• Same plates, diff soak time → FW/SW ballast</text>
+          <text x="60" y="408" font-size="8" font-family="JetBrains Mono, monospace" fill="#475569">• Acoustic dampening (denser surface)</text>
+          <text x="60" y="423" font-size="8" font-family="JetBrains Mono, monospace" fill="#475569">• Natural camouflage (mineral texture)</text>
+          <text x="60" y="438" font-size="8" font-family="JetBrains Mono, monospace" fill="#475569">• UV protection for PETG underneath</text>
+          <text x="60" y="460" font-size="8" font-family="JetBrains Mono, monospace" fill="#e8dcc8">Setup: ~$130 one-time · Per-plate: ~$0</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- NOTES -->
+  <div class="ref-note">
+    <strong>3D Print + EMA Notes:</strong> Rigid segments in PETG/ASA (UV + saltwater resistant) at 0.2mm layers, 1.5–2mm wall thickness. Flex joints in TPU 95A. Spine channel ≥10mm inner diameter for tether + tendon cables + flex wiring. Tail inner surfaces: ridged TPU grip pads (0.5mm rib spacing). All fasteners 316 stainless steel. Rinse with fresh water after every saltwater session. Solar cell recesses in dorsal surface between fin ray mounts (0.8mm depth pocket for flush-mount flex cells). <strong>Mineral Armor (EMA):</strong> After printing, apply conductive coat (graphite/nickel spray), then soak plates in mineral electrolyte at 6V DC. 48–168hr soak = 0.5–2.5mm aragonite/brucite ceramic crust. Thicker crust for saltwater (integrated ballast), thinner for freshwater. Damaged crust re-grows by re-soaking — sacrificial armor. O-ring seal surfaces must be masked before EMA deposition.
+  </div>
+
+  <div class="ref-note" style="margin-top: 10px;">
+    <strong>Reference:</strong> <a href="https://today.ucsd.edu/story/seahorses_armor_gives_engineers_insight_into_robotics_designs" target="_blank">UCSD — Seahorse Armor Research</a> · McKittrick & Meyers · Acta Biomaterialia, 2013
+  </div>
+
+</div>
+
+<script>
+// Scroll-triggered reveal
+(function() {
+  var targets = document.querySelectorAll('.diagram-card, .ref-note');
+  targets.forEach(function(el) { el.classList.add('reveal'); });
+
+  var observer = new IntersectionObserver(function(entries) {
+    entries.forEach(function(entry) {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+
+  targets.forEach(function(el) { observer.observe(el); });
+})();
+</script>
+</body>
+</html>
